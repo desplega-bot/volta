@@ -52,8 +52,15 @@ export class Firsts {
     await lull();
     L = L.filter(([o]) => !o.cellDropped);
     if (!L.length) return;
-    const { renderer: r, camera, finish } = this.G, wear = L.flatMap(([o, m]) => { const as = q => Object.create(o, { material: { value: q } }), d = o.castShadow && o.customDepthMaterial; if (d) { d.side = m.shadowSide ?? [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side]; d.alphaTest = m.alphaTest; d.map = m.map ?? null; d.alphaMap = m.alphaMap ?? null; } return d ? [as(m), as(d)] : [as(m)]; });
-    const t = r.getRenderTarget(); r.setRenderTarget(finish.rt); const p = r.compileAsync({ traverse: f => wear.forEach(f), traverseVisible() {} }, camera, scene); r.setRenderTarget(t); await p; if (!this.on) return; // behind the loading screen everything is drawn soon anyway
+    const { renderer: r, camera, finish } = this.G, depth = [], wear = L.map(([o, m]) => { const as = q => Object.create(o, { material: { value: q } }), d = o.castShadow && o.customDepthMaterial; if (d) { d.side = m.shadowSide ?? [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side]; d.alphaTest = m.alphaTest; d.map = m.map ?? null; d.alphaMap = m.alphaMap ?? null; depth.push(as(d)); } return as(m); });
+    const traverse = f => {
+      wear.forEach(f);
+      if (!depth.length) return;
+      const fog = scene.fog;
+      scene.fog = null;
+      try { depth.forEach(f); } finally { scene.fog = fog; }
+    };
+    const t = r.getRenderTarget(); r.setRenderTarget(finish.rt); const p = r.compileAsync({ traverse, traverseVisible() {} }, camera, scene); r.setRenderTarget(t); await p; if (!this.on) return; // behind the loading screen everything is drawn soon anyway
     await Promise.all(L.map(([o, m]) => new Promise(ok => { const job = () => { if (!o.cellDropped && !seen(o.geometry, m, o)) this.once(o, m, scene); ok(); }; if (first || this.hasty === scene) this.jobs.unshift(job); else this.jobs.push(job); this.go(); })));
   }
   /** One secret drawing of o as it will be, wherever it is kept now. */
