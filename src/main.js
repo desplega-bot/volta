@@ -221,7 +221,7 @@ async function boot() {
   await guideClosed(guide);
   await self.FLOOR?.chosen?.();
   preview?.dispose();
-  drive.choose(self.FLOOR?.carModel, self.FLOOR?.carColour);
+  drive.choose(self.FLOOR?.carModel, self.FLOOR?.carColour, self.FLOOR?.drift);
   if (ui.loadEl.querySelector('input:checked')?.value === 'car') await drive.tesla?.equip(drive.prepare);
   await wardrobe.done; ui.progress(1, 'Ready'); firsts.on = sky.open = !/[?&]film/.test(location.search); mode = 'ride'; fly = intro(); prev = performance.now(); tick(prev + SHORTEST); walk.first(ui.loadEl.querySelector('input:checked')?.value); requestAnimationFrame(() => { ui.ready(); self.COUNT?.('ride'); }); warmed(); if (document.querySelector('meta[name=rooms]')) import('./together/index.js').then(m => m.start(window.LDN)).catch(e => console.warn('together', e)); allWarm.then(() => { sky.prepare(); if (horizon.done) press.add(horizon.tex.fine, horizon.tex.coarse); press.add(rooms(), LOGO.tLogo.value, pic.tC.value, pic.tN.value); press.scan(scene); }); allWarm.then(() => import('./transit/index.js')).then(m => m.start(window.LDN)).then(b => { below = b; }).catch(e => console.error('transit', e)); setTimeout(() => ui.riding(mode === 'ride'), 6200);
   if (/[?&]film/.test(location.search)) (await import('./film.js')).start(window.LDN);

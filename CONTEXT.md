@@ -20,6 +20,8 @@ _Avoid_: damage, for this alone
 **Wear**: How much of a car's life is used up, from new to wrecked.
 _Avoid_: health
 
+**Drift**: An optional driving mode that lets the rear wheels slide more when the player accelerates through a bend.
+
 **Self-drive**: A mode in which the player's own car follows a road route to a map goal and stops there. The player can take over at any time.
 
 **Radio programme**: One full run of a car radio station, including the songs or reports, presenters and adverts.
