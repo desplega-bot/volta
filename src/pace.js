@@ -1,9 +1,11 @@
 const WINDOW_MS = 1500, LATE_MS = 25, SLOW_MS = 24, FAST_MS = 18, DIRE_MS = 45;
 
 /** Hardware hints can lower the starting level, never raise it. Missing hints leave the decision to ride frames. */
-export function startingQuality(previous, { hardwareConcurrency, deviceMemory }, maxTextureSize) {
+export function startingQuality(previous, { hardwareConcurrency, deviceMemory }, maxTextureSize, mediumPixels) {
   const limited = hardwareConcurrency <= 4 || deviceMemory <= 4 || maxTextureSize <= 8192;
-  return previous === 'low' || limited ? 'low' : 'medium';
+  // Auto cannot measure a ride until the opening flight ends. Use a smaller first picture on busy displays.
+  const heavyOpening = !previous && hardwareConcurrency <= 8 && mediumPixels >= 1920 * 1080;
+  return previous === 'low' || limited || heavyOpening ? 'low' : 'medium';
 }
 
 export class Pace {

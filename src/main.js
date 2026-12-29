@@ -63,7 +63,10 @@ const A = {
   quality(k) {
     change = null;
     pace = k === 'auto' && !FILM ? new Pace() : null;
-    if (k === 'auto') k = FILM ? 'high' : startingQuality(ui.saved.pace, navigator, renderer.capabilities.maxTextureSize);
+    if (k === 'auto') {
+      const mediumPixels = innerWidth * innerHeight * Math.min(devicePixelRatio, Q.medium.out) ** 2;
+      k = FILM ? 'high' : startingQuality(ui.saved.pace, navigator, renderer.capabilities.maxTextureSize, mediumPixels);
+    }
     quality(k);
   },
   volume(v) { sound.volume(v); }, blur(on) { finish.streaks = !!+on; }, dockCount: () => props.docks.length, photo(on) { photo(on); }, snap() { if (mode === 'photo') want = true; },
