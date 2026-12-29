@@ -44,6 +44,8 @@ import { shedAll } from './lean.js'; import { Dots } from './screen.js';
 import { loadArt } from './art/library.js';
 import { loadLand, asleep, lies, lift, lower, strike } from './land.js';
 import { Seen } from './seen.js';
+import { graphicsGuide, guideClosed } from './cover/graphics.js';
+import { miniature } from './cover/studio.js';
 import { Schemes } from './hire/index.js'; import { houseFront } from './norrsken/front.js'; import { forMe, me } from './together/me.js'; import { Wardrobe } from './together/wardrobe.js'; import { riseOf } from './sticky.js'; import { Firsts, brace, through } from './firsts.js';
 
 const canvas = document.getElementById('view'), root = document.getElementById('ui'), wait = () => new Promise(r => setTimeout(r));
@@ -149,7 +151,11 @@ async function boot() {
     if (document.hidden) addEventListener('visibilitychange', () => location.reload(), { once: true });
     else location.reload();
   }, { once: true });
-  ui = new UI(root, A); wake(ui.saved); { const L = ui.loadEl, q = v => L.querySelector(`input[value=${v}]`); if (ui.saved.way && L.querySelector('input:checked')?.defaultChecked) { const way = q(ui.saved.way) || q('bike'); way.checked = true; way.dispatchEvent(new Event('change')); } } if (window.MARK) { const f = ui.progress.bind(ui); let l; ui.progress = (k, n) => { f(k, n); if (n !== l || !n) MARK((l = n) + ' ' + k.toFixed(2)); }; } if (/[?&]cut=making\b/.test(location.search)) await import('./film/making/clay.js'); renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !import.meta.env?.PROD; // asking every program for its errors makes the graphics card finish it first
+  ui = new UI(root, A); wake(ui.saved); { const L = ui.loadEl, q = v => L.querySelector(`input[value=${v}]`); if (ui.saved.way && L.querySelector('input:checked')?.defaultChecked) { const way = q(ui.saved.way) || q('bike'); way.checked = true; way.dispatchEvent(new Event('change')); } } if (window.MARK) { const f = ui.progress.bind(ui); let l; ui.progress = (k, n) => { f(k, n); if (n !== l || !n) MARK((l = n) + ' ' + k.toFixed(2)); }; } if (/[?&]cut=making\b/.test(location.search)) await import('./film/making/clay.js'); renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const guide = graphicsGuide(ui.loadEl, renderer.getContext());
+  await guideClosed(guide);
+  const preview = miniature(ui.loadEl);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.autoClear = false; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = !import.meta.env?.PROD; // asking every program for its errors makes the graphics card finish it first
   scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, .08, 9000); finish = new Finish(renderer); finish.remembers = !FILM; let got = 0; const total = 1.5e6, on = n => { got += n; ui.progress(Math.min(.6, got / total * .6), 'Unfolding the map'); };
   const fronts = Promise.all([loadBrands(), loadFronts()]); /* on their way beside the map */ const T = makeTextures(); T.wall = wallSurface(); /* brick and stone are unpacked beside all the rest */ setNoise(T.noise); early(); // work that needs no map is done while the map is on its way
   await districtsReady; const berths = FILM ? null : harbourPlan(); const land = loadLand(), [sp, parked, zones] = await Promise.all([loadPack('./data/streets.json', on), fetch('./data/parked.json').then(r => r.json()), fetch('./data/zones.json').then(r => r.json()), loadArt()]); await land; mapHere(); ui.progress(.62, 'Mixing brick, stone and tarmac'); await wait(); sky = new Sky(renderer, scene, T.noise); await document.fonts?.ready; await fronts;
@@ -195,7 +201,9 @@ async function boot() {
   if (!FILM) workingPort = harbour({ scene, streets, traffic, sound, life, bike });
   window.LDN = { waterMirror, port, harbour: workingPort, press, farGround, firsts, play, walk, drive, warm: allWarm, waiting, cells, sound, light: lightState, get clock() { return clock; }, set clock(v) { clock = v; }, Props, world, life, game, act, set fly(v) { fly = v; }, get dock() { return dock; }, step: advance, see, hold(v) { frozen = v; }, A, bike, sky, streets, props, traffic, street, foot, city, ui, gps, pigeon, camera, scene, renderer, finish, I, K, ground, get mode() { return mode; }, set change(v) { change = v; }, go(lat, lon, yaw) { const [a, b] = project(lat, lon); A.land(a, b, yaw); fly = null; ui.riding(true); }, /** Resolves when everything round the rider stands. */ async there() { while (hold) await new Promise(r => setTimeout(r, 20)); const p = mode === 'still' ? camera.position : bike.pos; hold = true; await cells.whole(p.x, p.z, 2); hold = false; city.relief.fill(p.x, p.z); }, shot(lat, lon, y, yaw, pitch = 0, fov = 60) { const [a, b] = project(lat, lon); mode = 'still'; camera.position.set(a, y, b); camera.rotation.set(pitch, -yaw * Math.PI / 180, 0, 'YXZ'); camera.fov = fov; camera.updateProjectionMatrix(); }, ride() { mode = 'ride'; } };
   traffic.people.queue = new EntranceQueue(window.LDN);
+  await guideClosed(guide);
   await self.FLOOR?.chosen?.();
+  preview?.dispose();
   drive.choose(self.FLOOR?.carModel, self.FLOOR?.carColour);
   if (ui.loadEl.querySelector('input:checked')?.value === 'car') await drive.tesla?.equip(drive.prepare);
   await wardrobe.done; ui.progress(1, 'Ready'); firsts.on = sky.open = !/[?&]film/.test(location.search); mode = 'ride'; fly = intro(); prev = performance.now(); tick(prev + SHORTEST); walk.first(ui.loadEl.querySelector('input:checked')?.value); requestAnimationFrame(() => { ui.ready(); self.COUNT?.('ride'); }); warmed(); if (document.querySelector('meta[name=rooms]')) import('./together/index.js').then(m => m.start(window.LDN)).catch(e => console.warn('together', e)); allWarm.then(() => { sky.prepare(); press.add(horizon.tex.fine, horizon.tex.coarse, rooms(), LOGO.tLogo.value, pic.tC.value, pic.tN.value); press.scan(scene); }); allWarm.then(() => import('./transit/index.js')).then(m => m.start(window.LDN)).then(b => { below = b; }).catch(e => console.error('transit', e)); setTimeout(() => ui.riding(mode === 'ride'), 6200);
@@ -334,4 +342,9 @@ function see(dt = 0) {
 /** Volta is played with a keyboard, a mouse or a gamepad. A device whose main pointer is a finger gets a word instead of the game: a phone runs out of memory before the city stands (docs/MEMORY.md#phones). A build stops sooner, before the game is fetched (tools/hold.mjs); this is for the game run from its source. */
 function desktopOnly() { const notice = document.createElement('div'); notice.className = 'err'; notice.innerHTML = '<h1>Volta is only available on desktop</h1><p>Open tourbarcelona.live on a laptop or a desktop computer.</p>'; document.body.append(notice); }
 if (matchMedia('(pointer: coarse)').matches) desktopOnly();
-else boot().catch(e => { console.error(e); root.innerHTML = '<div class="err"><h1>Barcelona could not load</h1><p></p></div>'; root.querySelector('p').textContent = /webgl/i.test(e.message) ? 'This needs a browser with WebGL 2 turned on.' : 'Check your connection, then reload the page.'; });
+else boot().catch(e => {
+  console.error(e);
+  if (ui && !renderer && /webgl/i.test(e.message)) return graphicsGuide(ui.loadEl, null);
+  root.innerHTML = '<div class="err"><h1>Barcelona could not load</h1><p></p></div>';
+  root.querySelector('p').textContent = /webgl/i.test(e.message) ? 'This needs a browser with WebGL 2 turned on.' : 'Check your connection, then reload the page.';
+});

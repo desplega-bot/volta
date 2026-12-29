@@ -59,7 +59,10 @@ async function start() {
   p.on('response', lost);
   await p.goto(here + 'index.html?ride');
   for (let told = ''; ;) {
-    const now = await p.evaluate(() => ({ ready: !!window.LDN, failed: document.querySelector('.err')?.textContent, text: document.querySelector('.load p[role=status]')?.textContent })).catch(() => ({}));
+    const now = await p.evaluate(() => {
+      document.querySelector('.graphics[open] .continue')?.click();
+      return { ready: !!window.LDN, failed: document.querySelector('.err, .graphics[open]')?.textContent, text: document.querySelector('.load p[role=status]')?.textContent };
+    }).catch(() => ({}));
     if (now.failed) wrong.push('the page says: ' + now.failed);
     if (now.text && now.text !== told) say(told = now.text);
     if (now.ready || wrong.length) break;
