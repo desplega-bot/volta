@@ -23,11 +23,35 @@ export function audience(visit) {
     seat.taken = true;
   }
   return {
+    applaud() {
+      const mix = G.sound.m;
+      if (!mix) return;
+      const c = mix.c, rate = c.sampleRate, buffer = c.createBuffer(1,rate*2.4,rate);
+      const data = buffer.getChannelData(0);
+      for (let i=0;i<320;i++) {
+        const start = Math.floor(Math.random()*rate*2.25);
+        const gain = .07*Math.sin(Math.PI*start/data.length);
+        let last = 0;
+        for (let j=0;j<rate*.086;j++) {
+          last = .68*last+.32*(2*Math.random()-1);
+          data[start+j] += gain*last*Math.exp(-j/(rate*.014));
+        }
+      }
+      const source = c.createBufferSource();
+      source.buffer = buffer;
+      source.connect(mix.ui);
+      source.start();
+      return source;
+    },
     draw(camera,dt,cheer) {
       people.cam = camera;
       for (const guest of people.p) {
         guest.t += dt;
-        guest.gaze = -.055 + Math.sin(guest.t*2+guest.seed)*.038 + cheer*Math.sin(guest.t*12)*.15;
+        guest.gaze = -.055 + Math.sin(guest.t*2+guest.seed)*.038 + Math.min(1,cheer)*Math.sin(guest.t*12)*.12;
+        if (cheer>.12 && guest.seed<8) {
+          const spread = .047+.105*Math.abs(Math.sin(guest.t*(10+guest.seed*.4)));
+          guest.s0.at = [[-spread,.91,-.32],[spread,.91,-.32]];
+        } else guest.s0.at = null;
       }
       people.draw(dt,visit.foot.pos,people.clock || 0);
     },

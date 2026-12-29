@@ -14,6 +14,14 @@ Each transition loads one furnished space and releases the previous one. Stairs 
 
 Open [the reference atlas](http://localhost:5199/tools/poblenou/atlas.html) or [Factorial C, floor 2](http://localhost:5199/tools/poblenou/atlas.html#c2). Choose a space, switch **Game layout** off to hide proposed furniture, or select a point to read its coordinates. The photos and original plans are references, not game assets.
 
+## Live pitch on the Itnig Podcast
+
+Enter Itnig Café at Pujades 100, take the right-hand door to the Flexroom and press **E** at the microphone facing the hosts. The podcast studio at Pujades 94 is a separate room.
+
+Pitch Molla, a fictional service that sells leftover bread. Berta Madueño asks four questions in English. Select an answer by number or tap it. Bernat Farrero and Jordi Romero take turns responding in Spanish, with English subtitles. Each answer scores 0–2 points. The total determines whether you get another try (0–2), a second meeting (3–5) or two introductions (6–8). Choose **Pitch again** to restart or **Leave the mic** to return to the room. **Esc** also ends the pitch.
+
+The three portraits use supplied photos. The dialogue in `src/poblenou/pitch.js` is scripted, not a transcript. The 19 clips in `public/data/voices/itnig/` use stock ElevenLabs voices: Sarah for Berta, Daniel for Bernat and Chris for Jordi. They are not recordings or clones of the people shown.
+
 ## Which corner is P0 / P1?
 
 **Best match: Pujades 94–96 / Àlaba 61, the south corner of the crossing.** [JLL identifies both addresses](https://inmuebles.jll.es/alquiler-oficinas/oficinas-en-alquiler-barcelona-08005-21646). [Itnig sells day passes for Pujades 94](https://www.tickettailor.com/events/itnigcoworking/786691) and [lists the podcast room there](https://itnig.net/en/salaseventos/). [EjePrime reported Glovo’s move to 94](https://www.ejeprime.com/oficinas/glovo-se-suma-a-la-fiebre-techie-por-el-22-nuevas-oficinas-en-la-calle-pujades) and [confirmed the move in December 2018](https://www.ejeprime.com/oficinas/glovo-sella-el-alquiler-de-su-nueva-sede-de-5100-metros-cuadrados-en-el-22). That identifies the former Glovo **site**, not the exact portion of each floor Glovo occupied.

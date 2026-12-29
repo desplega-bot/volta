@@ -59,6 +59,8 @@ _Avoid_: pursuit
 
 **Camp Nou penalties**: A round of five kicks from the penalty spot against the FC Barcelona goalkeeper.
 
+**Live pitch**: A four-question startup pitch on the Itnig Podcast in the Flexroom, where the player answers as the founder.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.

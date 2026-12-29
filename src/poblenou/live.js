@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import './live.css';
 import { audience } from './audience.js';
 import { panel, mark } from './studio.js';
 import { endings, rounds, speakers } from './pitch.js';
@@ -52,25 +53,28 @@ export class LivePitch {
     f.land(this.room.floors,spot.x,spot.z,spot.y,this.room.floors.fa+Math.PI/2);
     this.visit.G.walk.head = f.yaw;
     f.blend = null;
+    f.ask.root.classList.add('on-air');
     this.sound.start();
     this.score = 0;
     this.question(0);
   }
 
   cut(role) {
-    const f = this.f, tall = innerWidth<innerHeight, wide = innerWidth>=900 && innerHeight>=500;
+    const f = this.f, tall = innerWidth<=innerHeight;
+    this.role = role;
+    this.aspect = innerWidth/innerHeight;
     const shot = (from,at,fov) => {
       const relative = p => { p.y -= f.lift; return p.toArray(); };
       this.shot = f.shot = {from:relative(from),at:relative(at),fov};
     };
     if (role==='audience') {
-      shot(this.point(27.27,2.44,6.9),this.point(21.3,tall?.38:1.28,wide?5.4:6.9),tall?76:49);
+      shot(this.point(27.27,2.44,6.9),this.point(21.3,tall?.38:1.28,tall?6.9:5.4),tall?76:49);
       return;
     }
-    const {x,z,y,yaw} = panel[role], eye = role==='berta'?1.6:y+1.18;
-    const d = tall?1.41:1.61, sx = Math.sin(yaw), sz = -Math.cos(yaw);
-    const shift = wide ? .25 : 0;
-    shot(this.point(x+sx*d,eye+.04,z+sz*d),this.point(x-sz*shift,eye-(wide?.11:.32),z+sx*shift),tall?48:wide?34:46);
+    const {x,z,y,yaw} = panel[role], eye = role==='berta'?1.6:y+1.28;
+    const d = tall?1.41:1.32, sx = Math.sin(yaw), sz = -Math.cos(yaw);
+    const shift = tall ? 0 : Math.min(.32,this.aspect*.16);
+    shot(this.point(x+sx*d,eye+.04,z+sz*d),this.point(x+sz*shift,eye-(tall?.32:.08),z-sx*shift),tall?48:36);
   }
 
   clip(id) {
@@ -87,7 +91,8 @@ export class LivePitch {
 
   hush() {
     this.source?.stop();
-    this.source = null;
+    this.applause?.stop();
+    this.applause = this.source = null;
     for (const actor of Object.values(this.actors)) actor.hush();
   }
 
@@ -102,8 +107,10 @@ export class LivePitch {
       src.start();
     }
     for (const [name,actor] of Object.entries(this.actors)) {
-      if (name===role) actor.speak(card.text,seconds);
-      else actor.listen(seconds);
+      if (name===role) {
+        actor.do('talk');
+        actor.speak(card.text,seconds);
+      } else actor.listen(seconds);
     }
   }
 
@@ -118,7 +125,8 @@ export class LivePitch {
 
   question(i) {
     const {question,answers} = rounds[i];
-    this.show('berta',`question-${i}`,`Molla  ·  ${i+1} / ${rounds.length}`,question,'',answers.map(([text],j)=>({text,go:()=>this.answer(i,j)})));
+    const note = i===0 ? 'Scripted pitch · Stock AI voices' : '';
+    this.show('berta',`question-${i}`,`Molla  ·  ${i+1} / ${rounds.length}`,question,note,answers.map(([text],j)=>({text,go:()=>this.answer(i,j)})));
     answers.forEach((_,j)=>this.clip(`reply-${i}-${j}`));
   }
 
@@ -138,12 +146,14 @@ export class LivePitch {
       {text:'Pitch again',go:()=>{ this.score=0; this.question(0); }},
     ]);
     this.cut('audience');
-    this.cheer = 1.6;
+    this.cheer = 2.4;
+    this.applause = this.audience?.applaud();
   }
 
   stop() {
     this.hush();
     const f = this.f;
+    f.ask.root.classList.remove('on-air');
     if (this.card && f.ask.now===this.card) f.ask.close();
     if (this.shot && f.shot===this.shot) f.shot = null;
     if (this.before && f.floor===this.room.floors) {
@@ -155,6 +165,7 @@ export class LivePitch {
 
   draw(camera,dt) {
     if (this.card && this.f.ask.now!==this.card) this.stop();
+    if (this.card && this.aspect!==innerWidth/innerHeight) this.cut(this.role);
     this.cheer = Math.max(0,this.cheer-dt);
     this.audience?.draw(camera,dt,this.cheer);
     for (const actor of Object.values(this.actors)) {

@@ -58,7 +58,7 @@ async function presenter(h) {
 
 export async function makeActor(role,renderer) {
   const {face:id,x,z,y,yaw} = panel[role], standing = role==='berta';
-  const actor = await Actor.load(id,{face,seed:standing?14:role==='nico'?8:27,mood:role==='nico'?'dry, quick':'warm, quick'});
+  const actor = await Actor.load(id,{face,seed:standing?14:role==='bernat'?8:27,mood:role==='bernat'?'dry, quick':'warm, quick'});
   try {
     if (standing) await presenter(actor.person.h);
     actor.root.traverse(o=>{ if (o.isMesh) aloof(o.material); });
