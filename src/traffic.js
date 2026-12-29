@@ -171,10 +171,26 @@ export class Traffic {
       if (v.s >= L) { if (!v.way.length) { v.s = L; v.v = 0; if (this.unseen(v, C)) this.drop(i); continue; } v.s -= L; v.from = v.e * 2 + (v.dir > 0 ? 1 : 0); const n = v.way.shift(); v.ri++; v.turns.shift(); v.e = n >> 1; v.dir = n & 1 ? 1 : -1; }
     }
   }
+  trimCars(B, want) {
+    const away = this.people.outOfSight(B, 45, 6);
+    let left = Math.min(3, this.v.length - want);
+    for (let i = this.v.length - 1; i >= 0 && left; i--) {
+      const v = this.v[i], kind = this.types[v.t];
+      if (!kind.p || kind.siren || v.run || v.route || v.keep || v === this.aboard || !away(v)) continue;
+      this.drop(i);
+      left--;
+    }
+    this.trimIn = left ? .5 : .1;
+  }
   update(dt, B, t, on) {
     const wantV = on ? Math.round(74 * this.density) : 0; const cold = this.v.length < 10; for (let i = 0; i < (cold ? 160 : 3) && this.v.length < wantV; i++) this.spawnCar(B.x, B.z, cold ? 22 : 120, !cold && this.eye); const P = this.people;
     P.riders.length = 0;
     for (const r of this.riders) if (r !== this.bike) P.riders.push(r);
+    if (this.density < P.density) this.trimIn = P.trimIn = 0;
+    if (on && this.trimIn != null) {
+      if (this.v.length <= wantV) this.trimIn = null;
+      else if (P.cam?.isPerspectiveCamera && (this.trimIn -= dt) <= 0) this.trimCars(B, wantV);
+    }
     P.density = this.density; P.bf = this.bf; P.bv = this.bv; if (!P.lent) P.update(dt, B, t, on, this.v); this.buses?.before(dt, B, on, cold); this.drive(dt, this.left || (this.buses?.ride?.v ? FAR : B) /* aboard a bus she stands in nobody's way */, t, B); this.buses?.after(dt);
     this.tuners.clear();
     this.near = 99; this.siren = 0; for (const T of this.types) T.items.length = 0; for (const v of [...this.v, ...this.loose, ...this.racers, ...this.meet, ...this.police, ...this.patrol, ...this.hot, ...this.guests, ...this.buses?.rails || []]) { if (v.hidden) continue; const T = this.types[v.t], d = Math.hypot(v.x - B.x, v.z - B.z), q = v.state; this.near = Math.min(this.near, d); if (q.siren) this.siren = Math.max(this.siren, 1 - d / 130); q.speed = v.v; q.brake = v.brake; q.roll += v.v * dt / (T.wheel || .32); q.crank += v.v * dt / 1.05; if (!v.real) { if (this.s.deck || v.onDeck) { const height = this.s.deck?.(v.x, v.z); if (height !== undefined || v.onDeck) v.y = height ?? 0; v.onDeck = height !== undefined; } if (v.kit) this.tuners.add(T, v, d); else T.items.push(v); } }
