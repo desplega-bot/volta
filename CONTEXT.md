@@ -82,7 +82,7 @@ _Avoid_: pursuit
 - Riding along a **kerb** is different from climbing it. A rider can grind along it, hop over it or roll up it.
 - A **dropped kerb** is part of the street, not a trick ramp.
 - At a gated **level crossing**, the rider and road traffic wait for the freight train to clear the street.
-- The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
+- The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city. After each mode’s lesson, the player can track one mission in that mode. Completing it selects the easiest unfinished mission.
 - The **Crumb Society** pigeon **mission** has four **dispatches** and a final case at the Nativity **entrance queue**. The pigeon can evade **lookouts** or knock them down with a drop or a claw dive.
 - The thief who took the player’s phone keeps it. The player can dodge or shove **blockers**, but must catch that thief to recover the phone.
 - The player starts **Camp Nou penalties** on foot outside the stadium and returns to the same spot after leaving the pitch.

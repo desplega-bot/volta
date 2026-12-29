@@ -2,6 +2,8 @@
 
 Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `before()` ahead of the bike, `step(dt, clock)` after it and `frame(dt, seen)` once a picture. `tricks.js` wraps `bike.update`, `bike.camera`, `bike.place`, `feel.frame` and `traffic.hit`, and hands the ride back whenever both wheels are down.
 
+![The first bike lesson and the mission list after a bunny hop. The diamond marks the tracked mission. More bars mean a harder mission.](mission-tracker.webp)
+
 | File | What |
 |---|---|
 | `tricks.js` | The bike on one wheel, in the air, on an edge, on its side. One method for each: ground, air, wheelie, stoppie, grind, castell, down |
@@ -11,8 +13,8 @@ Everything is in `src/play/`. `src/main.js` makes one `Play` (index.js), calls `
 | `deeds.js`, `heat.js` | Points of the city, and the stars of the Guardia Urbana |
 | `patrol.js`, `roadblock.js`, `patrolhud.js` | The pursuit: motorbikes behind her, cars and officers ahead of her, and what of it is on the screen. See The pursuit below |
 | `runs.js`, `dares.js`, `gaps.js` | Runs and dares count through `Play.count(what, n, max)` |
-| `lesson.js`, `walk.js` | First lessons for bike, pigeon, car and walking. The [driving lesson](DRIVE.md) covers the pedals, steering, boost, radio, Self-drive and taking back control. Skip with the × button or Enter. Each mode remembers its own lesson. |
-| `missions.js`, `missions.css` | Missions for each mode, in any order. The list on the left keeps completed missions between visits. Click a mission for a hint or the heading to fold the list. |
+| `lesson.js`, `walk.js` | First lessons for bike, pigeon, car and walking. The [driving lesson](DRIVE.md) covers the pedals, steering, boost, radio, Self-drive and taking back control. Use Skip or Enter to end a lesson. Each mode remembers its own lesson. |
+| `missions.js`, `missions.css` | After a lesson ends, the top left shows the easiest unfinished mission. Open the heading to track another mission. Click the tracked mission for a hint. Each mode remembers its selection and credits any mission you complete, even during a lesson. |
 | `../moment.js` | Time of day, weather and graphics at the top right. It shows `saved.clock`, `saved.rain` and `saved.quality`, including changes from the Ride menu |
 | `cards.js` | Keeps everything on the screen apart: a new card that may meet others belongs in its list |
 | `day.js` | The light: it follows the city's one clock (`src/transit/clock.js`) and the true sun of the day. How one light goes over into the next: `docs/LIGHT.md`. `DAY.speed`: only for the hire and its meter 1 second is 30 |
