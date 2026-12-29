@@ -180,7 +180,9 @@ export class BigMap {
     this.dirty = false; this.seen = G.tiles.version; this.wayOf = G.way; this.signs = G.blips.version; this.night = G.night; this.draw(this.g, w, h, d);
   }
   draw(g, w, h, d) {
-    const G = this.gps, k = this.k, K = k * d, night = G.night, X = x => ((x - this.x) * k + w / 2) * d, Y = z => ((z - this.z) * k + h / 2) * d; g.setTransform(1, 0, 0, 1, 0, 0); G.tiles.draw(g, this.x, this.z, K, w * d / 2, h * d / 2, w * d, h * d, night); this.live?.under(g, w, h, d, night);
+    const G = this.gps, k = this.k, K = k * d, night = G.night, X = x => ((x - this.x) * k + w / 2) * d, Y = z => ((z - this.z) * k + h / 2) * d; g.setTransform(1, 0, 0, 1, 0, 0); G.tiles.draw(g, this.x, this.z, K, w * d / 2, h * d / 2, w * d, h * d, night);
+    if (!this.work.on && !(this.live?.going && this.live.whole)) this.layers?.drawTerraceOverview(g, X, Y, d, night);
+    this.live?.under(g, w, h, d, night);
     if (G.way) { g.setTransform(K, 0, 0, K, X(0), Y(0)); road(g, G.way, 0, (G.tiles.navigation ? 7 : 5.5) * d / K, G.color); g.setTransform(1, 0, 0, 1, 0, 0); }
     G.trip?.draw(g, X, Y, d);
     // landmarks as pictures, under the names and the lines of the metro; where they crowd the better known stays
