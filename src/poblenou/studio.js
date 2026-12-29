@@ -1,0 +1,51 @@
+const pi = Math.PI, ink = 0x152727, gold = 0xffc33c, rust = 0x9e4935, metal = 0x202126;
+
+export const panel = {
+  berta: { face: 'f04', x: 25.24, z: 4.12, y: 0, yaw: -2.82 },
+  nico: { face: 'm16', x: 26.48, z: 5.94, y: .22, yaw: -2.01 },
+  pau: { face: 'm11', x: 26.48, z: 7.86, y: .22, yaw: -1.13 },
+};
+export const mark = [24.65, 6.9];
+
+function microphone(k, x, y, z, height) {
+  k.box(x,y+.025,z,.29,.05,.29,metal,'drum');
+  k.box(x,y+height/2,z,.022,height,.022,metal,'drum');
+  k.box(x,y+height,z,.105,.23,.105,metal,'drum');
+  k.box(x,y+height-.04,z,.11,.041,.11,gold,'drum');
+  k.box(x,y+height+.09,z,.13,.14,.13,0x303033,'pad');
+}
+
+export function liveSet(k) {
+  k.box(26.55,.11,6.9,2.44,.22,5.08,0xad7547,'furniture');
+  k.block(26.55,6.9,2.44,5.08,.27);
+  k.box(25.32,.15,6.9,.024,.025,5,gold,'light');
+  k.at(27.65,6.9,pi/2,()=>{
+    k.box(0,1.92,0,5.08,3.54,.18,ink);
+    k.block(0,0,5.08,.18,3.7);
+    for (const side of [-1,1]) for (let i=0;i<8;i++) {
+      k.box(side*(1.71+i*.11),1.92,.14,.063,3.54,.08,i===0?gold:0xc38a5b,i===0?'light':'box');
+    }
+    k.sign('itnig',0,2.77,.12,3,1.15,'#ffc334','#142927');
+    k.sign('P O D C A S T',0,2.26,.13,1.78,.31,'#fff','#142927');
+    k.sign('●  LIVE',0,3.43,.13,.87,.27,'#fff','#cf3036');
+  });
+  for (const {x,z,y,yaw} of [panel.nico,panel.pau]) k.at(x,z,yaw,()=>{
+    k.shade(0,0,1.3,1.3);
+    for (const side of [-1,1]) {
+      for (const end of [-1,1]) k.box(.29*side,y+.18,end*.26,.052,.36,.052,metal);
+      k.box(.35*side,y+.52,0,.115,.37,.74,rust,'pad');
+    }
+    k.box(0,y+.38,0,.72,.16,.71,0xbc593a,'pad');
+    k.box(0,y+.72,.31,.8,.68,.17,rust,'pad');
+    microphone(k,.29,y,-.47,1.03);
+  });
+  k.box(26.04,.78,6.9,.55,.09,.55,0xd39861,'drum');
+  k.box(26.04,.49,6.9,.085,.54,.085,metal,'drum');
+  for (const side of [-1,1]) k.box(26.04,.91,6.9+side*.124,.092,.17,.092,0xffefda,'drum');
+  microphone(k,25.15,0,6.9,1.4);
+  k.block(25.15,6.9,.13,.13,1.59);
+  k.block(panel.berta.x,panel.berta.z,.48,.41,1.76);
+  k.at(25.24,4.12,panel.berta.yaw,()=>microphone(k,.2,0,-.34,1.39));
+  k.at(25.28,6.9,pi/2,()=>k.sign('FOUNDER   /   MIC',0,1.07,.125,.55,.11,'#172728','#ffc334'));
+  for (const side of [-1,1]) k.box(mark[0],.014,mark[1]+side*.31,.31,.012,.05,gold,'light');
+}
