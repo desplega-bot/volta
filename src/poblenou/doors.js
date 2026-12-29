@@ -1,4 +1,5 @@
 import { aisle, cafe, flex, inGarage, toWorld } from './plan.js';
+import { bar } from '../old-fashioned/entrance.js';
 
 const pi = Math.PI;
 export const cafeDoors = cafe.study.entry.map(([left,depth,right],i)=>{
@@ -17,7 +18,7 @@ export function atGarage({x,z}) {
 export const mansion = {id:'villa',name:'Casa 2037 · Pedralbes',x:-5216.28,z:-725.38,yaw:2.62};
 
 export const entrances = [
-  mansion,
+  bar, mansion,
   { id: 'p0', name: 'Itnig Spaces · Pujades 94', x: 1997.55, z: -1031.72, yaw: pi },
   { id: 'garden', name: 'Itnig · The Garden', x: 1976.3, z: -1022.1, yaw: pi * .75 },
   { id: 'coworking', name: 'Itnig · Pujades 69', x: 1996, z: -1079.55, yaw: 0 },
@@ -30,6 +31,11 @@ export function markEntrances(gps) {
   for (const door of entrances) {
     const [x,z] = pavement(door);
     const data = {text:'Walk up to the entrance and press E.'};
+    if (door===bar) {
+      data.text = 'Look for the projecting BAR sign. Order a cocktail at the black counter.';
+      data.address = bar.address;
+      data.search = ['Old Fashioned','Bourbon & Rye Cocktail House',bar.address];
+    }
     if (door===mansion) {
       data.text = 'Step through the gate to a fictional 2037. Find the robot butler by the pool.';
       data.search = ['Pedralbes mansion', 'Tesla butler'];
@@ -47,7 +53,7 @@ export function markEntrances(gps) {
       data.text = 'Enter through either glass door under the awning. Order at the Syra Coffee counter or walk left to the live podcast.';
       data.search = ['Syra Coffee', 'Itnig Coffee'];
     }
-    gps.add({id:'poblenou '+door.id, x,z, icon:'door', label:door.id==='p0'?'Itnig Spaces':door.name, data});
+    gps.add({id:'poblenou '+door.id, x,z, icon:'door', label:door===bar?bar.name+' Cocktail Bar':door.id==='p0'?'Itnig Spaces':door.name, data});
   }
 }
 

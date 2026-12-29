@@ -65,6 +65,8 @@ _Avoid_: pursuit
 
 **Casa 2037**: A fictional future mansion in Pedralbes, reached through a street gate, where the player can meet the robot butler by the pool.
 
+**Bar tab**: The running total of cocktails the player orders at The Original Old Fashioned in Gràcia, separate from the Syra coffee tab and beach money.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.
