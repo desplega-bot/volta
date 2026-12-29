@@ -117,7 +117,7 @@ async function previewCharacter() {
 
 export function miniature(cover) {
   const stage = cover.querySelector('.loadout .miniature'), dialog = cover.querySelector('.setup');
-  if (!stage || cover.querySelector('.start').disabled) return;
+  if (!stage || cover.querySelector('.loadout').inert) return;
   const portrait = dialog.querySelector('.miniature'), canvas = stage.querySelector('canvas');
   const context = canvas.getContext('webgl2', { alpha: false, antialias: true });
   if (!context) { stage.hidden = portrait.hidden = true; return; }

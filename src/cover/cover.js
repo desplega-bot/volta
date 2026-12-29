@@ -35,7 +35,7 @@ function labelReel(video, name) {
       el.querySelector('.loadout').inert = true;
       resolve();
     };
-    if (direct) start.click();
+    if (direct) el.querySelector('.loadout').inert = true;
   });
   let done = 0, want = 0, until = 0, run = 0, last = 0, was = -1, held = '';
   const paint = () => {
@@ -47,6 +47,11 @@ function labelReel(video, name) {
     meter.setAttribute('aria-valuenow', n);
     const text = held || lineAt(done);
     if (st.textContent !== text) st.textContent = text;
+    if (n === 100) {
+      el.classList.add('ready');
+      start.disabled = false;
+      if (direct) start.click();
+    }
   };
   const tick = t => { const d = Math.min(.05, (t - last) / 1000 || .016); last = t; done = done < want ? Math.min(want, done + Math.max(d * .12, (want - done) * d * (want === 1 ? 9 : 2.2))) : Math.min(until, done + (until - done) * d * .16); paint(); run = done < want || done < until - .004 ? requestAnimationFrame(tick) : 0; };
   // the game's own count, and the share of the wait that has really passed by then (measured; the last hundredth is a third of it). Between two reports the floor goes on slowly, never as far as the next.
@@ -55,7 +60,6 @@ function labelReel(video, name) {
     get carModel() { return car.model; },
     get carColour() { return car.colour; },
     async chosen() {
-      el.classList.add('ready');
       self.FLOOR.progress(1);
       await started;
       el.inert = true;

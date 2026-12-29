@@ -82,7 +82,8 @@ body > .err { z-index: 100; position: fixed }
 }
 .start:before { content: ''; border-block: .34em solid transparent; border-left: .56em solid }
 .launch .start:enabled:hover { background: var(--accent); transform: translateY(-2px) }
-.launch .start:active { transform: translateY(3px) }
+.launch .start:disabled { opacity: .55 }
+.launch .start:enabled:active { transform: translateY(3px) }
 .launch button:disabled { cursor: progress }
 .loadout { width: min(29em, 100%); display: grid; align-content: start; pointer-events: auto; background: #090f24eb; border: 1px solid #ffffff30; border-radius: 20px; box-shadow: 0 5px 16px #050a192e; padding: 7px }
 .pickers { display: flex }
