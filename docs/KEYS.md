@@ -45,7 +45,9 @@ On foot beside a car that is not one's own, E steals it (`src/drive/steal.js`). 
 | bottom right, above the bike | the mask: thief mode on and off (on the bike only) | |
 | bottom right | city map, camera, menu and settings | M, P, Esc |
 
-The game remembers your time, weather and graphics choices. Auto adjusts the detail as you ride. The selector still shows Auto. Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need.
+The game remembers your time, weather and graphics choices. Auto starts at Medium, or Low if the browser reports limited hardware or the last ride needed Low. It lowers detail when frames often run late and raises it after a smooth stretch. The selector still shows Auto. Auto goes up to High. Choose Ultra yourself for full resolution.
+
+Down in the metro the top right is empty, because there is no sky; map, camera, menu, a docked bike, interviews and the edge of the map hide what they do not need.
 
 Who listens: `src/main.js` (CODE, TAP), `src/play/keys.js` (HOLDS, TAPS, gamepad), `src/play/ask.js` (digits, only while a question is open; it stops them there), `src/play/bigmap.js` (G always, the rest while open), `src/play/interview/ui.js` (first in line while an interview runs; `door.js` stops everything it does not use). `src/play/walk.js` (Z, C, Tab and Enter on foot, the mouse, seats). What stations, trains and buses know of keys stands in `foot.more`. E on foot is dealt out by `key()` in `src/play/foot.js`, in the order of the table. E on the bike asks `src/play/snatch.js` first, then foot.js.
 
