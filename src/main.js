@@ -30,6 +30,7 @@ import { Quay } from './port/quay/index.js';
 import { Terraces } from './port/terraces/index.js';
 import { Beaches } from './beach/index.js';
 import { Ciutadella } from './ciutadella/index.js';
+import { campNou } from './penalties/gate.js';
 import { harbour, harbourPlan } from './harbour/index.js';
 import { Game } from './game.js'; import { Street } from './play/react.js';
 import { EntranceQueue } from './inside/queue.js';
@@ -169,6 +170,14 @@ async function boot() {
   port = await new Port(scene, finish, props.lampGrid).load();
   const beaches = await new Beaches(scene, streets, foot).load();
   ciutadella = new Ciutadella(scene, ground, foot);
+  campNou(foot, renderer, play.keys, on => {
+    frozen = on; asleep(on); root.classList.toggle('off', on);
+    if (on) {
+      walk.unlock(); releasePointers(); foot.v = 0;
+      for (const k in K) K[k] = false;
+      for (const k in play.keys.held) play.keys.held[k] = false;
+    } else canvas.focus();
+  });
   sky.raise(props, streets, cells, !/[?&]film/.test(location.search) && { houses: city, world, traffic }); sky.cars = traffic; sound.attach({ port, traffic, life, props, streets, sky, camera, bounds: ground.bounds }); for (const [n, p] of Object.entries({ ground, streets, houses: city, props, halts: { *add(c) { traffic.stops(c.L.bus_stop || []); }, *remove(c) { traffic.stops(c.L?.bus_stop || [], 1); } }, ...(signs && { signs }), roads: dress, worksites: street.worksites, people: traffic.people, life, quay, terraces, beaches, port, plates: game.houses, sky, sound })) cells.use(n, p); horizon.cells = cells; farGround = new FarGround(cells, () => horizon.stir()); cells.onchange = (c, on) => horizon.roofs(c, on);
   pigeon = await new Pigeon({ scene, renderer, camera, canvas, streets, ground, city, world, props, traffic, life, bike, ui, sound, game, gps, gp: sp, street, sky, clock: () => clock, mode: () => foot?.active || foot?.ask.open ? 'foot' : mode, busy: () => !!fly || !!frozen, put, arrive }).load();
   walk = play.walk = new Walk({ foot, pigeon, bike, game, streets, people: traffic.people, traffic, street, sound, ui, canvas, I, K, A, ground, gps: () => gps, play, put, glide: d => { fly = d ? { t: 0, d, from: cam0() } : null; }, mode: () => mode, busy: () => !!fly || !!frozen || !!pigeon.fly });

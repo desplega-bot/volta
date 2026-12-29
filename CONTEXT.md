@@ -51,6 +51,8 @@ _Avoid_: pursuit
 
 **Rowing boat**: A boat the player can take from the jetty on the west bank of the Llac de la Ciutadella.
 
+**Camp Nou penalties**: A round of five kicks from the penalty spot against the FC Barcelona goalkeeper.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.
@@ -76,6 +78,7 @@ _Avoid_: pursuit
 - The player can complete **missions** in any order, even during a lesson. Some require a particular place in the city.
 - The **Crumb Society** pigeon **mission** has four **dispatches** and a final case at the Nativity **entrance queue**. The pigeon can evade **lookouts** or knock them down with a drop or a claw dive.
 - The thief who took the player’s phone keeps it. The player can dodge or shove **blockers**, but must catch that thief to recover the phone.
+- The player starts **Camp Nou penalties** on foot outside the stadium and returns to the same spot after leaving the pitch.
 - The player boards a **rowing boat** on foot and returns to the same jetty. Rowing does not count towards a public transport **mission**.
 - The rider spends **beach money** on foot. It is separate from bike hire charges and race winnings.
 - Visitors protest if the player tries to enter from the street before their turn in the **entrance queue**.
