@@ -1,20 +1,29 @@
-function softwareRenderer(gl) {
-  const info = gl.getExtension('WEBGL_debug_renderer_info');
-  const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-  return /swiftshader|llvmpipe|softpipe|swrast|software rasterizer|microsoft basic render driver|apple software renderer/i.test(renderer);
+function rendererType(gl) {
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)?.trim();
+    if (/swiftshader|llvmpipe|softpipe|swrast|software|microsoft basic render driver|\bwarp\b|lavapipe/i.test(renderer)) return 'software';
+    if (!info || !renderer || /^(?:(?:webkit|mozilla) webgl|webgl(?: 2)?|unknown|masked|generic renderer)$/i.test(renderer)) return 'unknown';
+    return 'hardware';
+  } catch {
+    return 'unknown';
+  }
 }
 
 const address = 'chrome://settings/system';
 
 export function graphicsGuide(cover, gl) {
-  const slow = gl && softwareRenderer(gl);
-  const warning = !gl || slow;
+  const type = gl && rendererType(gl);
+  const warning = type !== 'hardware';
   let title = 'Graphics acceleration in Chrome';
   let reason = 'Let your graphics card draw the city for smoother play.';
   if (!gl) {
     title = 'Volta needs WebGL 2';
     reason = 'Your browser couldn’t start WebGL 2. Turning on graphics acceleration may help.';
-  } else if (slow) {
+  } else if (type === 'unknown') {
+    title = 'Check graphics acceleration';
+    reason = 'Volta couldn’t tell if your browser is using your graphics card. You can check the setting or play anyway.';
+  } else if (type === 'software') {
     title = 'Your browser isn’t using your graphics card';
     reason = 'Volta may run very slowly without graphics acceleration.';
   }
@@ -36,7 +45,7 @@ export function graphicsGuide(cover, gl) {
     <p>If it’s already on, restart your browser and check for graphics driver updates.</p>
     <footer>
       ${warning ? '<button type="button" class="retry">Try again</button>' : ''}
-      ${gl ? `<button type="button" class="continue">${slow ? 'Play anyway' : 'Back to Volta'}</button>` : ''}
+      ${gl ? `<button type="button" class="continue">${warning ? 'Play anyway' : 'Back to Volta'}</button>` : ''}
     </footer>`;
   cover.append(dialog);
   const copy = dialog.querySelector('.copy');
