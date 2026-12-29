@@ -31,15 +31,36 @@ export class Cells {
   /** For the film: exactly these cells stand (names 'cx_cz'), the nearest to x, z first, until pin(null) brings the window back. */
   pin(keys, x, z) { this.only = keys && new Set([...keys].filter(k => this.all.has(k))); this.at = [cellOf(x), cellOf(z)]; this.plan(); }
   /** Builds every pinned cell and takes the others away, as fast as it goes. */
-  async stand(ms = 60) { this.quick = true; while (this.busy) { this.tick(ms); await new Promise(r => setTimeout(r)); } this.quick = false; }
+  async stand(ms = 60) { await this.#finish(ms, () => this.busy); }
+  #idle = false;
+  #waiting = new Set();
+  #wake() {
+    this.#idle = false;
+    for (const resume of this.#waiting) resume();
+    this.#waiting.clear();
+  }
+  async #finish(ms, remaining, say) {
+    this.quick = true;
+    const all = remaining();
+    let left = all;
+    while (left) {
+      this.tick(ms);
+      const n = remaining();
+      if (n !== left) say?.(1 - n / all);
+      left = n;
+      if (left) await new Promise(resume => this.#idle ? this.#waiting.add(resume) : setTimeout(resume));
+    }
+    this.quick = false;
+  }
   inside(c) { return this.only ? this.only.has(c.key) : Math.max(Math.abs(c.cx - this.at[0]), Math.abs(c.cz - this.at[1])) <= this.reach; }
   far(c) { return Math.hypot(c.cx - this.at[0], c.cz - this.at[1]); }
   plan() {
+    this.#wake();
     for (const [k, c] of this.live) if (!this.inside(c)) { this.live.delete(k); if (c.state !== 'asked') this.leaving.push(c); c.over = true; this.seen?.leave(c); } const want = [], near = this.only ? [...this.only].map(k => k.split('_').map(Number)) : []; if (!this.only) for (let i = -this.reach; i <= this.reach; i++) for (let j = -this.reach; j <= this.reach; j++) near.push([this.at[0] + i, this.at[1] + j]);
     for (const [cx, cz] of near) { const k = cx + '_' + cz; if (!this.all.has(k) || this.live.has(k)) continue; const b = this.leaving.findIndex(c => c.key === k && c.state === 'ready'); /* still standing: it stays */ if (b >= 0) { const c = this.leaving.splice(b, 1)[0]; c.over = false; c.leftAt = 0; this.seen?.stand(c); this.live.set(k, c); } else want.push({ cx, cz, k }); } want.sort((a, b) => this.far(a) - this.far(b));
     for (const { cx, cz, k } of want) { const c = { cx, cz, key: k, x: (cx + .5) * CELL, z: (cz + .5) * CELL, state: 'asked', walls: [], posts: [], rasters: [], meshes: [], shops: [], wait: 0, begun: [] }; this.live.set(k, c); this.workers[this.turn++ % this.workers.length].postMessage({ base: this.base, cx, cz, street: this.baked.has(k), light: this.light }); }
   }
-  arrive(m) { const c = this.live.get(m.cx + '_' + m.cz); if (!c || c.state !== 'asked') return; if (m.error) { console.error('cells: ' + m.error); c.state = 'missing'; return; } Object.assign(c, { pack: packOf(m.buffer, m.head, m.base), street: m.street, rasters: m.rasters, above: m.above, high: m.high, ground: m.ground, sand: m.sand, surf: m.surf, state: 'here' }); }
+  arrive(m) { const c = this.live.get(m.cx + '_' + m.cz); if (!c || c.state !== 'asked') return; this.#wake(); if (m.error) { console.error('cells: ' + m.error); c.state = 'missing'; return; } Object.assign(c, { pack: packOf(m.buffer, m.head, m.base), street: m.street, rasters: m.rasters, above: m.above, high: m.high, ground: m.ground, sand: m.sand, surf: m.surf, state: 'here' }); }
   /** What to do next: the nearest cell that has come in; then what is left behind. */
   next() { if (this.steady && [...this.live.values()].some(c => c.state === 'asked')) return null; /* for the bake: always in the same order, whatever comes first over the wire */ let b = null; for (const c of this.live.values()) if (c.state === 'here' && (!b || this.far(c) < this.far(b))) b = c; const old = b ? this.leaving.findIndex(c => c.key === b.key) : -1; if (old >= 0) return this.drop(this.leaving.splice(old, 1)[0]); if (b && this.leaving.length < 12) return this.build(b); const c = this.leaving.shift(); return c ? this.drop(c) : b ? this.build(b) : null; }
   *run(c, gen, name) { for (;;) { const t = performance.now(); this.s.own = c; let r; try { r = gen.next(); } catch (e) { console.error(`cells: ${name} in ${c.key}: ${e.stack || e}`); return; /* the rest of the cell still stands */ } finally { this.s.own = null; } const ms = performance.now() - t; if (!this.quick && ms > this.stats.worst) { this.stats.worst = ms; this.stats.worstIn = name; } if (this.times) this.times[name] = (this.times[name] || 0) + ms; if (r.done) return; yield r.value; } }
@@ -59,13 +80,13 @@ export class Cells {
   }
   /** Once a frame. ms: how long it may work. */
   tick(ms) {
-    if (!this.at) return; if (this.rush) { ms = Math.max(ms, 7); if (!this.missing()) this.rush = false; } this.load(); const t = performance.now(); do { this.job ??= this.next(); if (!this.job) break; const r = this.job.next(); if (r.done) this.job = null; else if (r.value === 'wait') break; } while (performance.now() - t < ms);
+    if (!this.at) return; if (this.rush) { ms = Math.max(ms, 7); if (!this.missing()) this.rush = false; } this.load(); const t = performance.now(); do { this.job ??= this.next(); if (!this.job) { this.#idle = true; break; } const r = this.job.next(); if (r.done) this.job = null; else if (r.value === 'wait') break; } while (performance.now() - t < ms);
   }
   /** How many of the cells within n of the rider's own do not stand yet. */
   missing(n = this.only ? 1e9 : this.reach) { let k = 0; for (const c of this.live.values()) if (c.state !== 'ready' && c.state !== 'missing' && Math.max(Math.abs(c.cx - this.at[0]), Math.abs(c.cz - this.at[1])) <= n) k++; return k; }
   get busy() { return !!this.job || this.leaving.length > 0 || this.missing() > 0; }
   /** Takes everything away (tools). */
-  clear() { for (const [k, c] of this.live) { this.live.delete(k); c.over = true; if (c.state !== 'asked') this.leaving.push(c); } this.at = null; if (this.job) { while (!this.job.next().done); this.job = null; } while (this.leaving.length) for (const _ of this.drop(this.leaving.shift())); this.fresh.length = 0; }
+  clear() { this.#wake(); for (const [k, c] of this.live) { this.live.delete(k); c.over = true; if (c.state !== 'asked') this.leaving.push(c); } this.at = null; if (this.job) { while (!this.job.next().done); this.job = null; } while (this.leaving.length) for (const _ of this.drop(this.leaving.shift())); this.fresh.length = 0; }
   /** Builds everything within n cells of x, z behind a curtain, as fast as it goes. */
-  async whole(x, z, n = 1, say, ms = 40) { this.at = null; this.follow(x, z); const all = this.missing(n) || 1; this.quick = true; while (this.missing(n)) { this.tick(ms); say?.(1 - this.missing(n) / all); await new Promise(r => setTimeout(r)); } this.quick = false; this.rush = true; }
+  async whole(x, z, n = 1, say, ms = 40) { this.at = null; this.follow(x, z); await this.#finish(ms, () => this.missing(n), say); this.rush = true; }
 }
