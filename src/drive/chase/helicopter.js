@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CELL, cellOf } from '../../pack.js';
 import { lies } from '../../land.js';
-import { boxes } from './block.js';
 
 const FUEL = 25, HEIGHT = 31, RANGE = 120;
 
@@ -27,20 +28,26 @@ function exposed(chase, target, air) {
   return true;
 }
 
-function aircraft() {
-  const white = 0xe7ebdf, navy = 0x11223b, blue = 0x1762dc;
-  const fuselage = boxes([
-    [2.4, 1.9, 4.8, 0, 0, 0, white], [2.3, 1.3, 1.7, 0, .04, -2, navy, -.4],
-    [2.49, .85, 3.8, 0, .24, -.35, navy], [2.52, .28, 4.5, 0, -.38, 0, blue],
-    [1.45, .6, 2.3, 0, 1.16, .43, navy], [.22, .6, .22, 0, 1.6, 0, navy],
-    [.6, .66, 6, 0, .48, 4.5, white, -.13], [.3, 2.2, 1.2, 0, 1.58, 7.3, blue, .38],
-    [3.4, .14, .7, 0, .79, 6.4, navy], [.18, .8, .18, -1, -1.32, 0, navy], [.18, .8, .18, 1, -1.32, 0, navy],
-    [.17, .15, 4.7, -1, -1.67, 0, navy], [.17, .15, 4.7, 1, -1.67, 0, navy], [.68, .47, .68, 0, -1.08, -1.9, white],
-  ]);
-  const body = new THREE.Mesh(fuselage, new THREE.MeshBasicMaterial({ vertexColors: true }));
-  const blades = boxes([[13, .09, .27, 0, 0, 0, navy], [.27, .09, 13, 0, 0, 0, navy]]);
-  const rotor = new THREE.Mesh(blades, body.material); rotor.position.y = 1.9; body.add(rotor);
-  return { body, rotor };
+/** Prepare every material off camera. The chase that requests the model owns it, even if it ends before takeoff. */
+export async function loadHelicopter(drive) {
+  let scene;
+  try {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    scene = (await loader.loadAsync('./data/m/h135.glb')).scene;
+    await drive.bike.ready(scene);
+    return scene;
+  } catch (error) {
+    freeHelicopter(scene);
+    console.warn('Could not load the police helicopter', error);
+    return null;
+  }
+}
+
+export function freeHelicopter(root) {
+  if (!root) return;
+  const materials = new Set();
+  root.traverse(m => { if (m.isMesh) { m.geometry.dispose(); materials.add(m.material); } });
+  for (const m of materials) { m.map?.image?.close?.(); m.map?.dispose(); m.dispose(); }
 }
 
 function spotlight() {
@@ -57,15 +64,22 @@ function spotlight() {
 }
 
 export class Helicopter {
-  constructor(chase, c) {
+  constructor(chase, c, model) {
     this.chase = chase; this.left = FUEL; this.sees = false; this.check = 0;
-    Object.assign(this, aircraft(), spotlight());
+    this.body = new THREE.Group(); this.body.rotation.order = 'YXZ'; this.body.rotation.y = -c.yaw;
+    this.lamp = new THREE.Vector3();
+    Object.assign(this, spotlight());
+    model.then(scene => {
+      if (!scene || !this.home.parent) return freeHelicopter(scene);
+      this.rotor = scene.getObjectByName('Rotor'); this.fan = scene.getObjectByName('Fenestron');
+      this.body.add(scene);
+    });
     const home = this.home = new THREE.Group(); home.name = 'police helicopter';
     home.add(this.body, this.cone, this.pool); chase.drive.scene.add(home);
     this.body.position.set(c.x + c.fx * 100, HEIGHT, c.z + c.fz * 100);
   }
   step(dt, c) {
-    const { chase, body, rotor, cone, pool } = this, air = body.position;
+    const { chase, body, cone, pool } = this, air = body.position;
     this.left = Math.max(0, this.left - dt);
     if (this.left < 1e-8) { this.left = 0; this.sees = false; this.stop(); return; }
     const age = FUEL - this.left, angle = age * .44;
@@ -74,21 +88,26 @@ export class Helicopter {
     const dz = target.z + (target.vz || 0) * .32 - Math.cos(angle) * 10 - air.z;
     const move = Math.min(1 - Math.exp(-dt * 3.2), 46 * dt / (Math.hypot(dx, dz) || 1));
     air.x += dx * move; air.z += dz * move; air.y = HEIGHT + Math.sin(angle * 2);
-    body.rotation.y = Math.atan2(air.x - target.x, air.z - target.z); rotor.rotation.y += dt * 26;
+    const heading = Math.atan2(-(target.vx || 0) - dx * .32, -(target.vz || 0) - dz * .32) - body.rotation.y;
+    const turn = Math.atan2(Math.sin(heading), Math.cos(heading)), ease = 1 - Math.exp(-dt * 2.6);
+    body.rotation.y += turn * ease;
+    body.rotation.x += (-Math.min(.15, Math.hypot(dx, dz) * .012) - body.rotation.x) * ease;
+    body.rotation.z += (THREE.MathUtils.clamp(turn, -.32, .32) - body.rotation.z) * ease;
+    if (this.rotor) { this.rotor.rotation.y += dt * 41.4; this.fan.rotation.x += dt * 372; }
     if (chase.hidden || chase.away || !chase.drive.on) { this.sees = false; this.check = 0; }
     else if ((this.check -= dt) <= 0) { this.check = .075; this.sees = exposed(chase, c, air); }
     cone.visible = pool.visible = this.sees;
     if (!this.sees) return;
     const y = chase.streets.height(c.x, c.z) + .08;
     pool.position.set(c.x, y, c.z);
-    cone.matrix.set(1, air.x - c.x, 0, c.x, 0, air.y - y - 1, 0, y, 0, air.z - c.z, 1, c.z, 0, 0, 0, 1);
+    const lamp = this.lamp.set(-.393, -1.247, -2.596).applyQuaternion(body.quaternion).add(air);
+    cone.matrix.set(1, lamp.x - c.x, 0, c.x, 0, lamp.y - y, 0, y, 0, lamp.z - c.z, 1, c.z, 0, 0, 0, 1);
     cone.matrixWorldNeedsUpdate = true;
   }
   stop() {
     if (!this.home.parent) return;
     this.home.removeFromParent();
-    for (const m of [this.rotor, this.body, this.cone, this.pool]) m.geometry.dispose();
-    for (const m of [this.body, this.cone, this.pool]) m.material.dispose();
-    this.pool.material.map.dispose(); this.sees = false;
+    freeHelicopter(this.home);
+    this.body.clear(); this.rotor = this.fan = null; this.sees = false;
   }
 }

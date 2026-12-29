@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { H, under } from '../../land.js';
 import { clamp } from '../../data.js';
 import { Compass } from './compass.js';
-import { Helicopter } from './helicopter.js';
+import { Helicopter, loadHelicopter, freeHelicopter } from './helicopter.js';
 
 export class Awareness {
   constructor(chase) {
@@ -41,7 +41,10 @@ export class Awareness {
     const C = this.chase, D = C.drive, hunt = C.state === 'hunt', search = C.state === 'search';
     if (!hunt && !search) return this.stop();
     const c = C.target;
-    if (!this.air && hunt && D.on && C.heat >= 5) this.air = new Helicopter(C, c);
+    if (!this.air && hunt && D.on && C.heat >= 4) {
+      this.aircraft ??= loadHelicopter(D);
+      if (C.heat >= 5) { this.air = new Helicopter(C, c, this.aircraft); this.aircraft = null; }
+    }
     if (this.air?.left) {
       this.air.step(dt, c); C.board.helicopter(this.air.left, this.seesFromAir);
     }
@@ -58,7 +61,8 @@ export class Awareness {
     else this.compass.block(dt, C, c, yaw, x, y);
   }
   stop() {
-    this.air?.stop(); this.air = null; this.chase.board.helicopter(0, false);
+    this.aircraft?.then(freeHelicopter);
+    this.air?.stop(); this.air = this.aircraft = null; this.chase.board.helicopter(0, false);
     this.compass?.stop(); this.compass = this.mode = null;
     this.place = null; this.next = this.count = 0; this.chase.board.trap(0);
   }
