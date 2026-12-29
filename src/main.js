@@ -270,7 +270,7 @@ let prev = 0, fpsSample, awake = 0;
 const SHORTEST = 9.5, REST = 250, SETTLE = 4000; // milliseconds. A screen of 120 pictures a second gets every second one; up to 100 a second, all are drawn
 for (const e of ['keydown', 'pointerdown', 'input']) addEventListener(e, () => { awake = performance.now() + SETTLE; }, true);
 /** Behind the menu the town stands still: once it is built and nobody has touched a setting for a while, a few pictures a second are enough. */
-const resting = now => mode === 'pause' && now > awake && now - prev < REST && !resized && !change && !cells.busy && !world.busy && !waiting.size && !press.busy && !window.LDN.together?.rooms.people.size;
+const resting = now => mode === 'pause' && now > awake && now - prev < REST && !resized && !change && !cells.busy && !world.busy && !waiting.size && !press.busy;
 function updateFps(now) {
   if (fpsSample) {
     const elapsed = now - fpsSample.time;
