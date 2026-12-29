@@ -4,7 +4,7 @@ import { SANS } from '../type.js';
 import { road, riderDot } from './minimap.js';
 import { metres, minutes } from './gps.js'; import { Layers } from './layers.js'; import { Work } from './map-work.js';
 const NEAREST = 3.4, el = (t, c, h, p) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; p?.append(e); return e; }, svg = (k, s = 22) => `<svg width="${s}" height="${s}" viewBox="-17 -17 34 34" aria-hidden="true"><circle r="16" fill="#fff"/><circle r="14.5" fill="${ICONS[k].c}"/><path d="${ICONS[k].d}" fill="none" stroke="${ICONS[k].ink || '#fff'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const KIND = { dispatch: 'Secret pigeon mission', street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing station', share: 'Shared bikes', stands: 'Bike stands', sight: 'Sight', house: 'Modernista house', police: 'Police station', metro: 'Metro station', fgc: 'FGC station', bus: 'Bus stop', heritage: 'Heritage', monument: 'Public art' };
+const KIND = { door: 'Entrance', dispatch: 'Secret pigeon mission', street: 'Street', shop: 'Shop', company: 'Company', dock: 'Bicing station', share: 'Shared bikes', stands: 'Bike stands', sight: 'Sight', house: 'Modernista house', police: 'Police station', metro: 'Metro station', fgc: 'FGC station', bus: 'Bus stop', heritage: 'Heritage', monument: 'Public art' };
 
 export class BigMap {
   constructor(gps) {
@@ -163,9 +163,10 @@ export class BigMap {
       return;
     }
     if (d.race && G.race) but('Start this race', () => { this.leave(); G.race(d.race); }, true);
+    if (d.visit) but('Go inside', () => { this.leave(); d.visit(true); }, true);
     if (d.inside && G.inside) but('Go inside', () => { this.leave(); G.inside.visit(d.inside); }, true);
     if (firm && !d.roles?.length) add('p', 'small', 'Nothing advertised today. You can ring anyway.'); if (firm && d.roles?.length) { add('h4', '', d.roles.length === 1 ? 'One open role' : `${d.roles.length} open roles`); const u = el('ul', '', '', c); for (const r of d.roles.slice(0, 8)) { const li = el('li', '', '', u), a = r.url && /^https?:/.test(r.url) ? el('a', '', '', li) : li; a.textContent = r.title || r; if (a !== li) { a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; } } if (d.roles.length > 8) el('li', 'more', `and ${d.roles.length - 8} more`, u); }
-    const aim = kind => { G.set({ x: q.x, z: q.z, name, icon: b.icon, kind, id: d.id ?? b.id, r: firm ? 22 : undefined }); }; if (firm) { but('To the bell', () => { this.leave(); G.A.door?.jump(d.id); }, true); but(G.car ? 'Drive there' : G.foot ? 'Walk there' : 'Ride there', () => { if (Math.hypot(q.x - G.p.x, q.z - G.p.z) < 60) G.interview(d); else aim('interview'); this.leave(); }); } else { but(G.car ? 'Drive there' : G.foot ? 'Walk there' : 'Ride there', () => { aim(b.kind); this.pick({ goal: true }); }, !d.race); but('Start here', () => this.land(q.x, q.z)); }
+    const aim = kind => { G.set({ x: q.x, z: q.z, name, icon: b.icon, kind, id: d.id ?? b.id, r: firm ? 22 : undefined }); }; if (firm) { but('To the bell', () => { this.leave(); G.A.door?.jump(d.id); }, true); but(G.car ? 'Drive there' : G.foot ? 'Walk there' : 'Ride there', () => { if (Math.hypot(q.x - G.p.x, q.z - G.p.z) < 60) G.interview(d); else aim('interview'); this.leave(); }); } else { but(G.car ? 'Drive there' : G.foot ? 'Walk there' : 'Ride there', () => { aim(b.kind); this.pick({ goal: true }); }, !d.race && !d.visit); but('Start here', () => { if (!d.visit) return this.land(q.x, q.z); this.leave(); d.visit(false); }); }
     auto(() => aim(firm ? 'interview' : b.kind)); c.append(go);
   }
   land(x, z) { const G = this.gps, C = G.camera; this.hide(); if (C) { C.position.set(x, 520, z + 240); C.rotation.set(-1.1, 0, 0, 'YXZ'); } G.A?.land?.(x, z); }

@@ -3,9 +3,14 @@ import './live.css';
 import { audience } from './audience.js';
 import { panel, mark } from './studio.js';
 import { endings, rounds, speakers } from './pitch.js';
+import { atGarage } from './doors.js';
+import { flex } from './plan.js';
+import { Tertulia, tertulia } from './tertulia.js';
 
 const quit = { text:'Leave the mic', quit:true };
 const reactions = ['weak','fair','great'];
+
+const verdict = score => score>=6 ? 2 : score>=3 ? 1 : 0;
 
 export class LivePitch {
   constructor(visit) {
@@ -48,6 +53,8 @@ export class LivePitch {
   }
 
   start() {
+    this.played = true;
+    this.stopListening();
     const f = this.f, spot = this.point(mark[0],0,mark[1]);
     this.before = [f.pos.x,f.pos.z,f.y,f.yaw];
     f.land(this.room.floors,spot.x,spot.z,spot.y,this.room.floors.fa+Math.PI/2);
@@ -67,14 +74,27 @@ export class LivePitch {
       const relative = p => { p.y -= f.lift; return p.toArray(); };
       this.shot = f.shot = {from:relative(from),at:relative(at),fov};
     };
+    const [mx,mz] = mark;
+    if (role==='seat') {
+      const from = new Vector3(f.sat.x,this.room.floors.fy+2.03,f.sat.z);
+      shot(from,this.point(mx+1.68,1.58,mz),tall?70:42);
+      return;
+    }
+    if (role==='hosts') {
+      shot(this.point(mx-(tall?2.45:.65),1.81,mz),this.point(panel.bernat.x,1.39,mz),tall?80:43);
+      return;
+    }
     if (role==='audience') {
-      shot(this.point(27.27,2.44,6.9),this.point(21.3,tall?.38:1.28,tall?6.9:5.4),tall?76:49);
+      const [x,z] = mark;
+      shot(this.point(x+2.62,2.44,z),this.point(x-3.35,tall?.38:1.28,tall?z:z-1.5),tall?76:49);
       return;
     }
     const {x,z,y,yaw} = panel[role], eye = role==='berta'?1.6:y+1.28;
     const d = tall?1.41:1.32, sx = Math.sin(yaw), sz = -Math.cos(yaw);
-    const shift = tall ? 0 : Math.min(.32,this.aspect*.16);
-    shot(this.point(x+sx*d,eye+.04,z+sz*d),this.point(x+sz*shift,eye-(tall?.32:.08),z-sx*shift),tall?48:36);
+    let shift = tall ? 0 : Math.min(.32,this.aspect*.16);
+    if (this.showing && role==='jordi') shift = -shift;
+    const drop = tall ? (this.showing ? .21 : .32) : .08;
+    shot(this.point(x+sx*d,eye+.04,z+sz*d),this.point(x+sz*shift,eye-drop,z-sx*shift),tall?48:36);
   }
 
   clip(id) {
@@ -106,12 +126,91 @@ export class LivePitch {
       src.connect(this.sound.m.ui);
       src.start();
     }
+    this.perform(role,card.text,seconds);
+  }
+
+  perform(role,text,seconds,loud) {
     for (const [name,actor] of Object.entries(this.actors)) {
       if (name===role) {
         actor.do('talk');
-        actor.speak(card.text,seconds);
+        actor.speak(text,seconds,loud);
       } else actor.listen(seconds);
     }
+  }
+
+  async tuneIn() {
+    this.sound.start();
+    if (this.broadcast) return;
+    this.played = true;
+    const show = this.broadcast = {};
+    const buffer = await this.clip('tertulia');
+    if (this.broadcast!==show) return;
+    show.track = new Tertulia(this.sound,buffer);
+  }
+
+  listen() {
+    this.tuneIn();
+    const caption = document.createElement('div');
+    caption.className = 'itnig-caption';
+    caption.setAttribute('aria-live','polite');
+    this.f.ask.root.append(caption);
+    caption.textContent = 'La Tertulia de Itnig · Bernat & Jordi';
+    this.showing = {caption};
+    this.cut('seat');
+  }
+
+  radio(dt) {
+    const [x,z] = atGarage(this.f.pos), inHall = z<flex.outline[4][1];
+    if (!this.played && inHall && x<mark[0]-2) this.tuneIn();
+    const track = this.broadcast?.track;
+    if (!track) return;
+    const seated = this.showing;
+    const gain = inHall ? Math.max(.12,.48-.02*Math.abs(x-mark[0])) : 0;
+    track.update(dt,seated ? 1 : gain);
+    if (track.time>=track.duration) {
+      this.stopListening();
+      if (seated) {
+        this.cheer = 2.4;
+        this.applause = this.audience?.applaud();
+      }
+      return;
+    }
+    const {cue} = track;
+    const [,role,text,translation] = tertulia[cue];
+    const end = tertulia[cue+1]?.[0] ?? track.duration;
+    if (this.broadcast.cue!==cue && this.actors[role]) {
+      this.broadcast.cue = cue;
+      const listener = role==='bernat' ? panel.jordi : panel.bernat;
+      for (const [name,actor] of Object.entries(this.actors)) {
+        actor.hush();
+        const other = name===role ? listener : panel[role];
+        actor.look = this.point(other.x,1.5,other.z);
+      }
+      this.perform(role,text,end-track.time,track.loud);
+    }
+    if (!seated || seated.cue===cue) return;
+    const by = document.createElement('strong');
+    by.textContent = `${speakers[role]}  ·  La Tertulia  ·  12 Mar 2026`;
+    seated.caption.replaceChildren(by,translation);
+    if (seated.cue!==undefined) {
+      if (end-track.time>2.6) this.cut(role);
+      else if (this.role!==role) this.cut('hosts');
+    }
+    seated.cue = cue;
+  }
+
+  stopListening() {
+    if (!this.broadcast) return;
+    this.broadcast.track?.stop();
+    this.broadcast = null;
+    this.clips.delete('tertulia');
+    this.hush();
+    for (const actor of Object.values(this.actors)) actor.look = this.point(mark[0],1.6,mark[1]);
+    if (!this.showing) return;
+    if (this.f.shot===this.shot) this.f.shot = null;
+    this.role = this.shot = null;
+    this.showing.caption.remove();
+    this.showing = null;
   }
 
   show(role,id,title,text,small,options) {
@@ -140,10 +239,12 @@ export class LivePitch {
   }
 
   verdict() {
-    const n = this.score>=6?2:this.score>=3?1:0;
+    const n = verdict(this.score);
     const [role,text,translation] = endings[n];
+    const exit = this.room.doors[0], [,,,back,label] = exit;
     this.show(role,`closing-${n}`,['Try another pitch','A second meeting','Two introductions'][n]+`  ·  ${this.score}/8`,text,translation,[
       {text:'Pitch again',go:()=>{ this.score=0; this.question(0); }},
+      {text:'Back to '+label,go:()=>back==='street'?this.visit.leave(exit):this.visit.go(back,'flex')},
     ]);
     this.cut('audience');
     this.cheer = 2.4;
@@ -164,8 +265,10 @@ export class LivePitch {
   }
 
   draw(camera,dt) {
+    if (this.showing && !this.f.sat) this.stopListening();
+    if (!this.card && (!this.played || this.broadcast)) this.radio(dt);
     if (this.card && this.f.ask.now!==this.card) this.stop();
-    if (this.card && this.aspect!==innerWidth/innerHeight) this.cut(this.role);
+    if ((this.card || this.showing) && this.aspect!==innerWidth/innerHeight) this.cut(this.role);
     this.cheer = Math.max(0,this.cheer-dt);
     this.audience?.draw(camera,dt,this.cheer);
     for (const actor of Object.values(this.actors)) {
@@ -176,6 +279,7 @@ export class LivePitch {
 
   dispose() {
     this.closed = true;
+    this.stopListening();
     this.stop();
     this.audience?.leave();
     for (const actor of Object.values(this.actors)) actor.dispose();

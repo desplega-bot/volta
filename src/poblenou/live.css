@@ -1,3 +1,22 @@
+#ui .itnig-caption {
+  position: absolute;
+  bottom: max(66px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, 42vw);
+  padding: 10px 16px;
+  background: #102b29f2;
+  color: #fffaf0;
+  border-radius: 6px;
+  text-align: center;
+  line-height: 1.25;
+  pointer-events: none;
+}
+#ui .itnig-caption strong { display: block; color: #ffc334; font-size: .85em; margin-bottom: 4px }
+@media (max-width: 760px), (max-height: 520px) {
+  #ui:has(> .itnig-caption) > :is(.top, .fps, .toast) { visibility: hidden }
+  #ui .itnig-caption { top: max(16px, env(safe-area-inset-top)); bottom: auto; width: min(78vw, 430px); font-size: 14px }
+}
 #ui.on-air > :is(.where, .top, .swap, .missions, .hint, .toast, .fps) { visibility: hidden }
 #ui.on-air .walkask.chat {
   bottom: max(24px, env(safe-area-inset-bottom));

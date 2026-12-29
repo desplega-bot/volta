@@ -58,14 +58,27 @@ export function plant(k, x, z, height = 1.6) {
   k.block(x, z, r*1.9, r*1.9, height);
 }
 
-function monitor(k, accent) {
+function monitor(k, accent, style) {
+  if (style===1 || style===3) {
+    const metal = style===1 ? 0xaaaeb1 : 0x454d52;
+    k.box(0,.801,.19,.391,.019,.26,metal,'pad');
+    k.box(0,.812,.15,.348,.005,.111,iron);
+    k.box(0,.812,.256,.113,.005,.058,0x93989b);
+    k.at(0,.039,Math.PI/2,()=>{
+      k.box(0,.931,0,.018,.266,.39,metal,'box',0,.17);
+      k.box(.011,.931,0,.006,.234,.358,style===1?0x344c65:0xc2ccce,'box',0,.17);
+      for (let i=0;i<5;i++) k.box(.025-i*.005,.869+i*.03,0,.005,.011,.11+i*.031,i%2?accent:white,'light',0,.17);
+    });
+    return;
+  }
   k.box(0, .8, 0, .26, .025, .18, iron);
   k.box(0, .965, -.01, .04, .34, .045, iron);
   k.box(0, 1.116, 0, .61, .361, .037, iron, 'pad');
-  k.box(0, 1.12, .02, .573, .321, .006, 0x203545, 'light');
+  k.box(0, 1.12, .02, .573, .321, .006, style===2?0xd9e3ea:0x203545, 'light');
   for (let i=0; i<6; i++) {
     const w = [.39,.16,.29,.26,.38,.2][i];
-    k.box(-.225+w/2, 1.23-i*.04, .025, w, .011, .005, i%3 ? 0x95c6d3 : accent, 'light');
+    if (style===2) k.box(-.192+i*.075,1+w*.29,.025,.054,w*.58,.005,i%2?0x306991:0x4ca993,'light');
+    else if (style!==4) k.box(-.225+w/2, 1.23-i*.04, .025, w, .011, .005, i%3 ? 0x95c6d3 : accent, 'light');
   }
   k.box(0, .8, .34, .39, .024, .128, iron, 'pad');
   k.box(.27, .808, .346, .066, .033, .1, iron, 'pad');
@@ -73,7 +86,7 @@ function monitor(k, accent) {
 
 export function table(k, rect, type = 'work', accent = 0xe9a635) {
   const [x,z,w,d] = rect, width = Math.max(w,d), depth = Math.min(w,d);
-  const work = type === 'work' || type === 'desk', meeting = type === 'meeting';
+  const work = type === 'work' || type === 'desk' || type === 'hotdesk', meeting = type === 'meeting';
   const sides = type === 'counter' || type === 'desk' ? [-1] : [-1,1];
   k.at(x+w/2, z+d/2, w < d ? Math.PI/2 : 0, () => {
     k.shade(0, 0, width*1.5, depth*2.1);
@@ -84,7 +97,8 @@ export function table(k, rect, type = 'work', accent = 0xe9a635) {
     for (let i=0; i<count; i++) for (const side of sides) {
       const a = width*((i+.5)/count-.5), yaw = side > 0 ? 0 : Math.PI;
       chair(k, a, side * (depth/2 + .33), yaw, work ? iron : accent, work);
-      if (work) k.at(a, type === 'desk' ? .19 : side*.12, yaw, () => monitor(k, accent));
+      const style = type==='hotdesk' ? (Math.round(x*11+z*13)+i*3+side)%6 : 0;
+      if (work && style!==5) k.at(a, type === 'desk' ? .19 : side*.12, yaw, () => monitor(k,accent,style));
       if (width > 1.8 && side > 0) {
         k.box(a-.43, .838, depth*.27, .088, .112, .088, i%2 ? white : accent, 'drum');
         k.box(a-.43, .895, depth*.27, .067, .002, .067, 0x532c15, 'drum');

@@ -2,26 +2,19 @@ import { Color } from 'three';
 import { U } from '../data.js';
 import { H } from '../land.js';
 import { Stage } from '../inside/stage.js';
-import { directory, entrances, pavement } from './doors.js';
+import { atGarage, directory, doors, entrances, garage, pavement } from './doors.js';
+import { cafe, flex } from './plan.js';
 import { Kit, dispose } from './kit.js';
+import { audience, streetAudience } from './audience.js';
+import { mark } from './studio.js';
 
 const distance = (p,x,z) => Math.hypot(p.x-x,p.z-z);
-const title = room => directory[room.id] ?? room.plan.name;
+const [,left,,right] = flex.study.entry[0];
+const coffee = entrances.find(d=>d.id==='cafe');
+const insideShutter = z => z>left+.35 && z<right-.35;
 
 function front(door, y) {
   const k = new Kit(), red = door.id === 'c0', accent = red ? 0xf32a56 : 0xf6b92b;
-  if (door.id === 'p0') {
-    k.box(0,2.89,.12,10.2,.89,.26,0x18332f);
-    for (const side of [-1,1]) {
-      k.box(side*3.13,1.23,.13,3.72,2.46,.21,0x26373c);
-      for (let i=0; i<4; i++) {
-        const x = side*(1.75+i*.93);
-        k.box(x,1.33,.246,.86,2.2,.025,0x456367);
-        k.box(x,1.1,.268,.86,.06,.02,accent,'light');
-      }
-      k.sign(side>0?'coworking':'itnig',side*3.31,2.92,.261,2.32,.48);
-    }
-  }
   k.box(0,1.34,.1,2.52,2.68,.22,0x26373c);
   for (const side of [-1,1]) {
     k.box(side*.59,1.35,.22,1.13,2.43,.04,0x506365);
@@ -40,7 +33,7 @@ function front(door, y) {
 function floorMap(room) {
   const f = room.floors;
   return {
-    names: room.doors.map(([a,b,,,text]) => {
+    names: [...room.doors,...(room.plan===flex ? [[...mark,0,0,'Pitch live'],[8,17,0,'Itnig Café']] : [])].map(([a,b,,,text]) => {
       const [x,z] = f.out(a,b);
       return { x,z,text,turn:f.fa };
     }),
@@ -76,18 +69,30 @@ export class Poblenou {
     this.foot.more.push(this);
     this.fronts = new Map();
     for (const door of entrances) {
-      const [x,z] = pavement(door);
-      this.G.gps?.add({id:'poblenou '+door.id, x,z, icon:'door', label:door.name, data:{text:'On foot, press E at the coloured doorway.'}});
+      const pin = this.G.gps?.blips.get('poblenou '+door.id);
+      if (pin) pin.data.visit = inside => this.visit(door,inside);
     }
   }
 
   get on() { return !!this.room && this.foot.floor === this.room.floors; }
-  get place() { return {street:this.room.id in directory?'Factorial':'Itnig',hood:title(this.room),cross:'',two:true}; }
+  get place() {
+    const {id,plan} = this.room;
+    const atCafe = plan===flex && this.foot.pos.z>cafe.frame[1] && atGarage(this.foot.pos)[1]>flex.outline[4][1];
+    return {street:id in directory?'Factorial':'Itnig',hood:atCafe?cafe.name:directory[id]??plan.name,cross:'',two:true};
+  }
   get plan2d() { return this.room.map ??= floorMap(this.room); }
 
   frame() {
     if (this.room && !this.on) this.end();
+    const people = this.G.traffic.people;
+    const close = !this.foot.away && distance(this.foot.pos,garage.x,garage.z)<48;
+    if (this.outside && (!close || this.outside.gone)) {
+      this.outside.leave();
+      this.outside = null;
+    }
+    if (close && !this.outside && people.crowd && !people.lent) this.outside = streetAudience(people,this.ground(garage)+.04);
     for (const door of entrances) {
+      if (door===garage || ['p0','garden','cafe'].includes(door.id)) continue;
       const near = distance(this.foot.pos,door.x,door.z)<120;
       let root = this.fronts.get(door);
       if (near && !root) {
@@ -107,10 +112,26 @@ export class Poblenou {
   near() {
     const f = this.foot;
     if (!f.on || f.away) return;
-    return entrances.find(d=>distance(f.pos,d.x,d.z)<3.35);
+    const [x,z] = atGarage(f.pos);
+    if (x>=-3.35 && x<=.35 && insideShutter(z)) return garage;
+    return entrances.find(d=>d!==garage && distance(f.pos,d.x,d.z)<3.35);
   }
 
-  async enter(door) {
+  async visit(door,inside) {
+    const {walk,drive,ui} = this.G;
+    if (this.busy) return;
+    if (this.foot.tied()) return;
+    if (this.foot.away || drive?.races.on) {
+      ui.toast(door.name,'Return to the street first.','',2600);
+      return;
+    }
+    if (drive?.on) drive.leave(false);
+    await walk.set(...pavement(door),door.yaw);
+    walk.glide(0);
+    if (inside) await this.enter(door);
+  }
+
+  async enter(door, crossing) {
     if (this.busy || this.near()!==door) return;
     this.busy = true;
     const f = this.foot;
@@ -127,9 +148,10 @@ export class Poblenou {
       }
       this.entrance = door;
       this.outsideView = f.view;
-      this.go(door.id,'street');
+      this.go(door.id,'street',crossing);
       f.loss.stop();
-      const hints = {p0:'Stairs by reception. Find the podcast studio near the rear kitchen.',cafe:'The Flexroom is through the door on the right.',c0:'Turn right past the desk for the lift.'};
+      if (door===garage) return;
+      const hints = {p0:'Press E at reception to join the live podcast in the garage.',garden:'Join the live podcast at the yellow bar.',cafe:'Turn left past the coffee bar. The live podcast is through the open passage.',c0:'Turn right past the desk for the lift.'};
       this.G.ui.toast(door.name,hints[door.id] ?? 'Walk in and find a seat.', 'Press E beside a chair or at a marked door.',4000);
     } catch (error) {
       console.error('Entering '+door.name,error);
@@ -138,38 +160,73 @@ export class Poblenou {
   }
 
   unload() {
+    this.customers?.leave();
+    this.customers = null;
     this.live?.dispose();
     this.live = null;
     if (this.room) dispose(this.room.root);
     this.room = null;
   }
 
-  go(id, from) {
-    const room = this.builder.buildRoom(id,this.entrance,this.ground(this.entrance));
+  go(id, from, crossing) {
+    const hall = id==='flex' || id==='cafe';
+    const ground = hall ? this.ground(garage)+.04 : this.ground(this.entrance);
+    const room = this.builder.buildRoom(id,this.entrance,ground,from);
     const [x,z,yaw,,,facing = yaw] = room.doors.find(d=>d[3]===from);
     const f = this.foot, floors = room.floors;
-    const lobby = id==='p0' && from==='street';
-    const [a,b] = lobby ? floors.out(7.7,8.1) : floors.out(x+1.4*Math.sin(yaw),z-1.4*Math.cos(yaw));
+    const checkIn = hall && from!=='street';
+    let landing = [x+1.4*Math.sin(yaw),z-1.4*Math.cos(yaw)];
+    if (id==='p0' && from==='street') landing = [8.77,7.55];
+    if (checkIn) landing = [mark[0]-.41,mark[1]];
+    let heading = (checkIn ? Math.PI/2 : facing)+floors.fa;
+    if (crossing) {
+      const aligned = Math.abs(crossing.z-z)<1.17;
+      landing = [.42,aligned ? z : crossing.z];
+      if (!aligned) heading = crossing.yaw;
+    }
+    const [a,b] = floors.out(...landing);
+    this.outside?.leave();
+    this.outside = null;
     this.unload();
     this.room = room;
     this.stage.scene.add(room.root);
+    this.light(room);
     f.view = 0;
-    f.land(floors,a,b,floors.fy,facing+floors.fa);
+    f.land(floors,a,b,floors.fy,heading);
     f.blend = null;
     f.last = [a,b,f.y];
     this.G.walk.head = f.yaw;
     this.G.bike.look = this.G.bike.camPitch = 0;
     this.b.mode = 'below';
-    if (id==='flex') {
+    if (room.plan.shell) this.customers = audience(this);
+    if (hall) {
       this.live = new this.builder.LivePitch(this);
-      this.G.ui.toast('Itnig Podcast · Live','Walk around the audience to the mic in front of the stage.','Press E to pitch your startup.',4500);
+      if (id==='flex') this.G.ui.toast('Itnig Podcast',checkIn?'You’re at the mic. Press E to pitch your startup.':'Sit in a yellow chair to hear Bernat and Jordi on La Tertulia.',checkIn?'Return at the sign beside the shutter.':'Follow the aisle to the mic to pitch your startup.',3500);
     }
     this.G.sound.ping(740,.19,.04);
   }
 
-  leave() {
-    const f = this.foot, d = this.entrance;
-    f.land(null,...pavement(d),undefined,d.yaw+Math.PI);
+  light({plan,floors}) {
+    const {sky,sun,lamps} = this.stage;
+    sky.intensity = plan.shell ? 1.26 : 1.15;
+    sun.intensity = plan.shell ? 1.23 : 1.6;
+    const pools = [[8.5,8.7,2.57],[5.3,13.3,2.73],[2.5,22,3.05],[12,26,2.76],[4.5,36,2.8],[14.5,45.55,2.93]];
+    lamps.forEach((lamp,i)=>{
+      if (!plan.shell || !pools[i]) { lamp.intensity = 0; return; }
+      const [x,z,h] = pools[i], [u,v] = floors.out(x,z);
+      lamp.position.set(u,floors.fy+h,v);
+      lamp.color.setHex(i%2 ? 0xffe6c1 : 0xfff7e4);
+      lamp.distance = 8.5;
+      lamp.intensity = i===0 ? 5 : 10;
+    });
+  }
+
+  leave(exit = this.room.doors[0], crossing) {
+    const f = this.foot;
+    let d = this.entrance;
+    if (this.room.plan===flex) d = exit===doors.flex[1] ? coffee : garage;
+    const point = crossing ? this.room.floors.out(-.8,crossing.z) : pavement(d);
+    f.land(null,...point,undefined,crossing?.yaw ?? d.yaw+Math.PI);
     f.last = null;
     this.G.walk.head = f.yaw;
     if (f.left && !f.left.away && !f.left.dock) f.loss.start();
@@ -198,6 +255,7 @@ export class Poblenou {
     f.glide();
     f.pos.set(seat.x+.32*Math.sin(yaw),0,seat.z-.32*Math.cos(yaw));
     f.sat = seat;
+    if (seat.spectator) this.live.listen();
     this.G.walk.head = yaw;
     f.play('sit',{ high: seat.high, face:yaw });
     this.G.ui.hint('<kbd class="tap">E</kbd> Stand up');
@@ -205,8 +263,15 @@ export class Poblenou {
   }
 
   update() {
-    if (!this.on) return;
     const f = this.foot;
+    if (!f.act && !f.ask.open && !f.shot && !this.busy && distance(f.pos,garage.x,garage.z)<5) {
+      const [x,z] = atGarage(f.pos), inward = f.v*Math.cos(f.yaw-garage.yaw);
+      if (insideShutter(z)) {
+        if (!f.away && x>-.52 && inward>.1 && !f.tied()) this.enter(garage,{z,yaw:f.yaw});
+        if (this.on && this.room.plan===flex && x<.38 && inward<-.1) return this.leave(doors.flex[0],{z,yaw:f.yaw});
+      }
+    }
+    if (!this.on) return;
     if (f.act?.name==='sit' && (this.G.I.go || this.G.I.hop)) { f.sat = null; f.play('rise'); }
     if (this.beforeSeat && !f.act && !f.sat) {
       f.pos.set(this.beforeSeat[0],0,this.beforeSeat[1]);
@@ -223,10 +288,15 @@ export class Poblenou {
     const f = this.foot, room = this.room;
     if (f.act || f.sat || this.live?.card) return;
     if (this.live?.near()) return ['Pitch live on the Itnig Podcast',()=>this.live.start()];
-    for (const [x,z,,target,label] of room.doors) {
-      if (distance(f.pos,...room.floors.out(x,z))>2.05) continue;
-      if (target==='street') return ['Leave · '+label,()=>this.leave()];
+    for (const door of room.doors) {
+      const [x,z,,target,label] = door;
+      let reach = 2.05;
+      if (room.id==='p0') reach = {flex:3.18,street:1.5}[target] ?? reach;
+      if (door===doors.flex[0]) reach = 1.62;
+      if (distance(f.pos,...room.floors.out(x,z))>reach) continue;
+      if (target==='street') return ['Leave · '+label,()=>this.leave(door)];
       if (target==='lift') return ['Choose a floor',()=>this.lift()];
+      if (target==='flex') return ['Join the live podcast · Garage',()=>this.go('flex',room.id)];
       return [label,()=>this.go(target,room.id)];
     }
     let best, range = 1.24;
@@ -238,7 +308,7 @@ export class Poblenou {
       best = seat;
       range = d;
     }
-    if (best) return ['Sit on the '+best.name,()=>this.sit(best)];
+    if (best) return [best.spectator?'Sit and listen to Bernat & Jordi':'Sit on the '+best.name,()=>this.sit(best)];
   }
 
   hint() { const action = this.action(); return action ? '<kbd class="tap">E</kbd> '+action[0] : ''; }
@@ -257,11 +327,27 @@ export class Poblenou {
     if (b.hero.parent!==scene) scene.add(b.hero);
     if (camera.parent && camera.parent!==scene) scene.add(camera);
     this.stage.follow(f.pos.x,f.y,f.pos.z);
+    this.customers?.draw(camera,dt);
     this.live?.draw(camera,dt);
     const night = U.uNight.value, wet = U.uWet.value;
+    const open = this.room.plan===flex && !this.live.card && !this.live.showing;
+    const house = open && [...this.G.cells.live.values()].find(cell=>cell.coffeeHouse)?.coffeeHouse;
     finish.paint = (r,s,c)=>{
+      const clear = r.autoClear, background = s.background;
+      if (house) {
+        const visible = house.visible;
+        house.visible = false;
+        try { r.render(b.street,c); } finally { house.visible = visible; }
+        r.clearDepth();
+        r.autoClear = false;
+        s.background = null;
+      }
       b.swap();
-      try { r.render(s,c); } finally { b.swap(); }
+      try { r.render(s,c); } finally {
+        b.swap();
+        r.autoClear = clear;
+        s.background = background;
+      }
       U.uNight.value = U.uWet.value = 0;
     };
     try { finish.render(scene,camera,1.1); }

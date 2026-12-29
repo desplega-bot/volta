@@ -26,8 +26,10 @@ export function lettering(text, ink, background, aspect) {
   canvas.width = Math.min(1024, Math.round(144 * aspect));
   canvas.height = 144;
   const g = canvas.getContext('2d');
-  g.fillStyle = background;
-  g.fillRect(0, 0, canvas.width, 144);
+  if (background) {
+    g.fillStyle = background;
+    g.fillRect(0, 0, canvas.width, 144);
+  }
   g.fillStyle = ink;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -68,11 +70,13 @@ export class Kit {
   }
 
   block(x, z, w, d, h) {
+    if (!this.floors) return;
     const ring = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j]) => this.point(x + i*w/2, z + j*d/2));
     ring.forEach((p,i) => this.floors.wall(p, ring[(i+1)%4], 0, h));
   }
 
   seat(x, z, high, name) {
+    if (!this.floors) return;
     const [a, b] = this.floors.out(...this.point(x, z));
     this.seats.push({ x: a, z: b, high, name, yaw: this.turn });
   }
@@ -89,7 +93,7 @@ export class Kit {
   /** The face looks towards local +z. Identical signs on this floor share a texture. */
   sign(text, x, y, z, w, h, ink = '#fff', background = '#173631') {
     const id = [text, ink, background, w/h].join('|');
-    if (!this.labels.has(id)) this.labels.set(id, aloof(new T.MeshBasicMaterial({ map: lettering(text, ink, background, w/h) })));
+    if (!this.labels.has(id)) this.labels.set(id, aloof(new T.MeshBasicMaterial({ map: lettering(text, ink, background, w/h), alphaTest:background ? 0 : .42 })));
     const mesh = new T.Mesh(new T.PlaneGeometry(w, h), this.labels.get(id));
     mesh.position.set(x, y, z);
     mesh.applyMatrix4(this.frame);

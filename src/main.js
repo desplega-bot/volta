@@ -9,6 +9,9 @@ import { loadFronts } from './facade/place.js';
 import { buildGround } from './ground.js';
 import { Roads } from './road/index.js'; import { WaterMirror } from './road/reflection.js';
 import { Houses } from './buildings.js';
+import { coffeeHouse } from './poblenou/coffice.js';
+import { markEntrances } from './poblenou/doors.js';
+import { spacesHouse } from './poblenou/spaces.js';
 import { Cells } from './cells.js';
 import { COL } from './light/town.js';
 import { WALL_H } from './light/chunks.js';
@@ -174,8 +177,11 @@ async function boot() {
   A.interview = async (id, o) => { const [E, { face }] = await Promise.all([import('./play/interview/engine.js'), import('./people/face.js')]); E.setStage({ renderer, face, you: { person: me.person, name: me.name }, volume: () => ui.saved.vol, pause() { frozen = true; asleep(true); root.classList.add('off'); sound.volume(0); }, resume() { root.classList.remove('off'); sound.volume(ui.saved.vol); quality(quality.k); asleep(false); frozen = false; } }); return E.play(id, o); }; // a job interview; the city sleeps meanwhile
   A.door = foot.door = new Door({ entries: (x, z, r) => [...cells.live.values()].flatMap(c => (c.doors || []).filter(d => Math.hypot(d.x - x, d.z - z) < r)), foot, bike, streets, scene, ui, sound, firsts, gps: () => gps, night: () => ui.saved.time === 'night' || ui.saved.time === 'golden', jumpTo: (x, z, yaw) => walk.set(x, z, yaw), play: (id, o) => A.interview(id, o) });
   scene.add(houseFront(streets).group);
+  cells.use('Pujades 94', spacesHouse(streets, city));
+  cells.use('Pujades 100', coffeeHouse(streets, city));
   after = new After({ bike, people: traffic.people, toast: (a, b) => ui.toast(a, b, '', 3200) });
   gps = new Gps({ within: (x, z) => { const p = { x, z }; ground.keepIn(p); return Math.hypot(p.x - x, p.z - z) < 1; }, root, streets, sp, props, ui, sound, scene, game, A, camera });
+  markEntrances(gps);
   port = await new Port(scene, finish, props.lampGrid).load();
   const beaches = await new Beaches(scene, streets, foot).load();
   ciutadella = new Ciutadella(scene, ground, foot);

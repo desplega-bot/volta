@@ -59,7 +59,7 @@ _Avoid_: pursuit
 
 **Camp Nou penalties**: A round of five kicks from the penalty spot against the FC Barcelona goalkeeper.
 
-**Live pitch**: A four-question startup pitch on the Itnig Podcast in the Flexroom, where the player answers as the founder.
+**Live pitch**: A four-question startup pitch on the Itnig Podcast in the open garage (Flexroom) connected to Itnig Café at Pujades 100, distinct from the recording studio at Itnig Spaces (Pujades 94).
 
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 

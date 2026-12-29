@@ -3,8 +3,10 @@ import { aloof } from '../land.js';
 
 const pi = Math.PI, plaster = 0xe9e5db, rail = 0x343b3c, birch = 0xd7b283;
 
-function slab(k, polygon, y, color, tiles = false) {
-  const shape = new T.Shape(polygon.map(([x,z]) => new T.Vector2(x, -z)));
+export function slab(k, polygon, y, color, tiles = false, openings = []) {
+  const points = ring => ring.map(([x,z]) => new T.Vector2(x,-z));
+  const shape = new T.Shape(points(polygon));
+  for (const ring of openings) shape.holes.push(new T.Path(points(ring)));
   const geometry = new T.ShapeGeometry(shape).rotateX(-pi/2);
   const material = aloof(new T.MeshStandardMaterial({ color, side: T.DoubleSide }));
   if (tiles) {
@@ -28,6 +30,7 @@ function slab(k, polygon, y, color, tiles = false) {
   const mesh = new T.Mesh(geometry, material);
   mesh.receiveShadow = true;
   mesh.position.y = y;
+  mesh.applyMatrix4(k.frame);
   k.root.add(mesh);
 }
 
@@ -63,6 +66,12 @@ function windows(k, w, h, level) {
 }
 
 function ceiling(k, plan, w, d, h) {
+  if (plan.id==='studio') {
+    slab(k,plan.outline,h,rail);
+    for (const x of [1.61,4.5,7.39]) k.box(x,h-.16,3.95,.069,.069,7.9,rail);
+    for (const z of [1.5,3.55,5.46]) k.box(4.5,h-.24,z,9,.087,.082,rail);
+    return;
+  }
   slab(k,plan.outline,h,plaster);
   const factor = plan.site === 'C' || plan.site === 'A';
   for (let z=2; z<d; z+=4) {
@@ -95,14 +104,15 @@ export function shell(k, plan, h) {
   const {id, level, outline} = plan, terrace = id === 'c2';
   const border = terrace ? [[0,0], ...outline.slice(3)] : outline;
   const w = Math.max(...border.map(p=>p[0])), d = Math.max(...border.map(p=>p[1]));
-  k.floors.flat(0,0,w,d,0,{top:h});
+  k.floors?.flat(0,0,w,d,0,{top:h});
   slab(k,border,0,plan.site === 'C' ? 0xcac6bf : 0xb9b5aa,true);
   ceiling(k,plan,w,d,h);
   border.forEach((a,i) => {
     const b = border[(i+1)%border.length];
-    k.floors.wall(a,b,-1,h+1);
+    if (id==='flex' && (i===4 || i===border.length-1)) return;
+    k.floors?.wall(a,b,-1,h+1);
     edge(k,a,b,length => {
-      const window = length>3.9 && id!=='studio' && (id==='flex' ? i===4 : id==='garden' ? i===5 : plan.site==='C' || plan.site==='A' || a[0]===0 || a[1]===d);
+      const window = length>3.9 && id!=='studio' && id!=='flex' && (id==='garden' ? i===5 : plan.site==='C' || plan.site==='A' || a[0]===0 || a[1]===d);
       if (terrace && i===0) {
         k.box(9.65,.58,0,19.3,1.16,.22,plaster);
         k.at(19.3,0,0,()=>windows(k,length-19.3,h,level));
@@ -113,14 +123,14 @@ export function shell(k, plan, h) {
       else {
         const color = id==='studio' ? 0x383435 : id==='coworking' && i===0 ? 0xb45230 : plaster;
         k.box(length/2,h/2,-.08,length+.11,h,.16,color);
-        if (id==='flex' && i===0) for (let row=0; row<16; row++) for (let x=.4; x<length; x+=.82) {
+        if (id==='flex' && i===0) for (let row=0; row<16; row++) for (let x=.41; x<length-.82; x+=.82) {
           k.box(x+(row%2)*.41,row*.32+.16,.018,.8,.309,.045,[0xb19c85,0xc5ac91,0xbea993][(row+Math.floor(x*7))%3]);
         }
       }
       k.box(length/2,.07,.07,length,.14,.09,rail);
     });
   });
-  if (id==='garden' || id==='flex') {
+  if (id==='garden') {
     for (const [x,z,u,v] of plan.fixed.glazing) {
       k.floors.wall([x,z],[u,v]);
       edge(k,[x,z],[u,v],l=>glass(k,l,h,rail));

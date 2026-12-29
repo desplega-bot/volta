@@ -1,11 +1,15 @@
+import { flex } from './plan.js';
+
 const pi = Math.PI, ink = 0x152727, gold = 0xffc33c, rust = 0x9e4935, metal = 0x202126;
 
+const [front,left,width,depth] = flex.study.stage[0];
+const centre = left+depth/2;
 export const panel = {
-  berta: { face: 'f04', x: 25.24, z: 4.12, y: 0, yaw: -2.82 },
-  bernat: { face: 'bernat', x: 26.48, z: 5.94, y: .22, yaw: -2.01 },
-  jordi: { face: 'jordi', x: 26.48, z: 7.86, y: .22, yaw: -1.13 },
+  berta: { face: 'f04', x: front-.09, z: left-.24, y: 0, yaw: -2.82 },
+  bernat: { face: 'bernat', x: front+1.15, z: centre-.96, y: .22, yaw: -2.01 },
+  jordi: { face: 'jordi', x: front+1.15, z: centre+.96, y: .22, yaw: -1.13 },
 };
-export const mark = [24.65, 6.9];
+export const mark = [front-.68, centre];
 
 function microphone(k, x, y, z, height) {
   k.box(x,y+.025,z,.29,.05,.29,metal,'drum');
@@ -16,10 +20,10 @@ function microphone(k, x, y, z, height) {
 }
 
 export function liveSet(k) {
-  k.box(26.55,.11,6.9,2.44,.22,5.08,0xad7547,'furniture');
-  k.block(26.55,6.9,2.44,5.08,.27);
-  k.box(25.32,.15,6.9,.024,.025,5,gold,'light');
-  k.at(27.65,6.9,pi/2,()=>{
+  k.box(front+width/2,.11,centre,width,.22,depth,0xad7547,'furniture');
+  k.block(front+width/2,centre,width,depth,.27);
+  k.box(front-.01,.15,centre,.024,.025,5,gold,'light');
+  k.at(front+width-.12,centre,pi/2,()=>{
     k.box(0,1.92,0,5.08,3.54,.18,ink);
     k.block(0,0,5.08,.18,3.7);
     for (const side of [-1,1]) for (let i=0;i<8;i++) {
@@ -39,13 +43,13 @@ export function liveSet(k) {
     k.box(0,y+.72,.31,.8,.68,.17,rust,'pad');
     microphone(k,-.24,y,-.42,1.11);
   });
-  k.box(26.04,.78,6.9,.55,.09,.55,0xd39861,'drum');
-  k.box(26.04,.49,6.9,.085,.54,.085,metal,'drum');
-  for (const side of [-1,1]) k.box(26.04,.91,6.9+side*.124,.092,.17,.092,0xffefda,'drum');
-  microphone(k,25.15,0,6.9,1.4);
-  k.block(25.15,6.9,.13,.13,1.59);
+  k.box(front+.71,.78,centre,.55,.09,.55,0xd39861,'drum');
+  k.box(front+.71,.49,centre,.085,.54,.085,metal,'drum');
+  for (const side of [-1,1]) k.box(front+.71,.91,centre+side*.124,.092,.17,.092,0xffefda,'drum');
+  microphone(k,front-.18,0,centre,1.4);
+  k.block(front-.18,centre,.13,.13,1.59);
   k.block(panel.berta.x,panel.berta.z,.48,.41,1.76);
   k.at(panel.berta.x,panel.berta.z,panel.berta.yaw,()=>microphone(k,-.18,0,-.34,1.39));
-  k.at(25.28,6.9,pi/2,()=>k.sign('FOUNDER   /   MIC',0,1.07,.125,.55,.11,'#172728','#ffc334'));
+  k.at(front-.05,centre,pi/2,()=>k.sign('FOUNDER   /   MIC',0,1.07,.125,.55,.11,'#172728','#ffc334'));
   for (const side of [-1,1]) k.box(mark[0],.014,mark[1]+side*.31,.31,.012,.05,gold,'light');
 }

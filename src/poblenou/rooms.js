@@ -4,12 +4,13 @@ import { plans } from './plan.js';
 import { doors, directory } from './doors.js';
 import { Kit } from './kit.js';
 import { shell, partition, threshold } from './architecture.js';
-import { liveSet } from './studio.js';
+import { openHouse } from './coffice.js';
+import { workplace } from './workplace.js';
 export { LivePitch } from './live.js';
 import { chair, couch, plant, table, counter, espresso, games, podcast } from './furniture.js';
 
 const pi = Math.PI, gold = 0xffc333, pink = 0xe82c50, pine = 0x204940, timber = 0xd4a571, coal = 0x292f34;
-const heights = { flex: 5.7, coworking: 4.65, garden: 4.4, cafe: 4, studio: 3.25 };
+const heights = { coworking: 4.65, garden: 4.4, studio: 3.25 };
 
 function columns(k, items, h, color) {
   for (const [x,z] of items) {
@@ -63,10 +64,11 @@ function kitchen(k, x, z, width) {
 
 function itnig(k, plan) {
   const p = plan.fixed;
-  for (const rect of p.cores) core(k,rect,3.35,0xc0ad92);
-  for (const [x,z] of p.trees) plant(k,x,z,1.4);
-  for (const r of p.tables) table(k,r);
-  if (plan.id==='p0') {
+  const lobby = plan.id==='p0';
+  for (const rect of p.cores.slice(lobby?1:0)) core(k,rect,3.03,0xe2dfd7);
+  for (const [x,z] of p.trees.slice(lobby?2:0)) plant(k,x,z,1.72);
+  for (const r of p.tables) table(k,r,'hotdesk');
+  if (lobby) {
     const [two,one,focus,meet,small,phone,studio,dining] = p.rooms;
     meeting(k,two,3,'Office 2',true);
     meeting(k,one,1,'Office 1',true);
@@ -75,21 +77,17 @@ function itnig(k, plan) {
     meeting(k,small,3,'Meeting');
     meeting(k,phone,0,'Phone');
     core(k,studio,3.38,0x35413b);
-    k.sign('itnig  /  podcast',21.7,1.72,36.64,3.3,.57);
+    k.at(21,36.55,pi,()=>{
+      k.sign('itnig  /  podcast',0,1.85,0,2.38,.46);
+      k.sign('Live show check-in inside',0,1.455,0,2.38,.28,'#fff','#b7202f');
+    });
     partition(k,dining,0,'Kitchen');
-    counter(k,10.35,11.65,7.3,.7,gold);
-    k.at(10.35,11.26,pi,()=>k.sign('itnig spaces',0,.58,.03,2.22,.44,'#ffffff','#985b31'));
-    k.box(11,1.43,11.6,.68,.46,.05,coal,'pad');
-    k.box(11,1.24,11.6,.052,.28,.05,coal);
-    k.box(11,2.88,11.95,7.6,.16,.17,gold);
-    couch(k,2,24.4,0,2.43,pine,gold);
     couch(k,1.1,37.7,pi/2,4.76,0x48515a,gold);
     couch(k,2.88,40.44,0,2.54,0x48515a,gold);
     table(k,[2,45.55,1.2,.88],'meeting',pine);
     table(k,[7,46.6,4.25,1.07],'dining',gold);
     kitchen(k,17.4,48.95,6.65);
     counter(k,18,44.9,5.9,1.05,0xf0e3c9);
-    for (let i=0; i<4; i++) k.box(19.25, .48+i*.56, 12.35,.1,.51,2.72, i%2 ? 0x555f60 : 0x3e4648);
   } else {
     const [office,meet,play,dining] = p.rooms;
     meeting(k,office,2,'Office 3',true);
@@ -102,10 +100,6 @@ function itnig(k, plan) {
     couch(k,8.5,10.91,pi,4.78,pine,gold);
     couch(k,5.45,13,pi/2,2.89,pine,gold);
     for (let i=0; i<4; i++) couch(k,1.07,30.4+i*3.1,pi/2,2.83,0xba6441,0xead6ac);
-    for (const [x,z,w,d] of p.voids) {
-      core(k,[x,z,w,d],1.08,0x465854);
-      k.box(x+w/2,1.1,z+d/2,w+.07,.064,d+.07,timber);
-    }
     for (const rect of p.stairs.slice(1)) core(k,rect,1.12,timber);
   }
 }
@@ -125,26 +119,30 @@ function venue(k, plan) {
       counter(k,5.5,15,3,.8,gold,'itnig');
       k.sign('itnig',19.74,2.1,.065,3.6,.95,'#fff','#b45230');
       break;
-    case 'cafe':
-      counter(k,6.3,2.55,7.6,1.5,0xb5723d,'itnig');
-      espresso(k,4.95,2.58);
-      k.box(8.42,1.39,2.86,2.2,.58,.74,0xc0ebfa,'glass');
-      for (let i=0; i<6; i++) k.box(7.6+i*.31,1.18,2.93,.245,.14,.18,0xc47830,'pad');
-      k.sign('itnig',6.3,2.81,2.5,2.46,.86,'#fff','#192220');
-      k.sign('SYRA   /   COFFEE',6.3,1.92,.1,3.5,.57);
-      k.at(12.88,5.46,pi/2,()=>{
-        k.sign('itnig   /   LIVE',0,1.85,.05,1.85,.7,'#ffc334','#142927');
-        k.sign('Pitch your startup',0,1.33,.05,1.85,.34,'#142927','#ffc334');
-      });
-      s.tables.forEach((r,i)=>table(k,r,i>1?'counter':'dining',pine));
-      for (const x of [1.1,11.8]) plant(k,x,1.3,2.25);
-      break;
     case 'studio':
-      for (let i=0; i<40; i++) k.box(.1+i*.227,1.6,.084,.2,3.2,.15,0x473632,'drum');
+      for (let i=0; i<72; i++) k.box(.062+i*.125,1.6,.084,.115,3.2,.15,i%3?0x473632:0x513b33,'drum');
+      for (const x of [.09,8.91]) {
+        for (let i=0;i<25;i++) k.box(x,1.6,.2+i*.244,.161,3.2,.215,i%2?0x312c29:0x282625,'drum');
+        for (const z of [1.71,4.35,6.52]) {
+          k.box(x,1.74,z,.45,1.9,1.18,0x1b201e,'pad');
+          k.box(x,2.68,z,.45,.029,1.06,0xffd697,'light');
+        }
+      }
+      for (const s of [-1,1]) {
+        k.at(4.5+s*2.92,5.46,s*1.01,()=>{
+          k.box(0,1.03,0,.039,2.06,.039,coal,'drum');
+          for (let i=0;i<3;i++) k.box(0,.04,0,.63,.057,.044,coal,'box',i*pi/3);
+          k.box(0,2.17,0,.81,.64,.41,coal,'pad');
+          k.box(0,2.17,-.206,.77,.6,.033,0xffefd8,'light');
+          k.block(0,0,.46,.4,2.3);
+        });
+      }
+      k.box(4.5,.008,3.55,5.17,.014,4.02,0xcac0ad);
       podcast(k,4.5,3.55);
       plant(k,1.38,.94,2);
       plant(k,7.77,1.08,1.65);
-      k.sign('itnig   /   ON AIR',4.5,1.87,.23,2.47,.42,'#fff','#ae3326');
+      k.sign('itnig',4.5,2.19,.23,2.24,.89,'#fff',null);
+      k.sign('LIVE   /   check in by the door',4.5,1.65,.23,2.68,.289,'#fff','#ae3326');
       break;
     case 'garden':
       for (const [x,z,w,d] of p.counters) counter(k,x+w/2,z+d/2,w,d,coal);
@@ -168,9 +166,7 @@ function venue(k, plan) {
       break;
     case 'flex':
       p.trees.forEach(([x,z,r])=>plant(k,x,z,r*2.55));
-      for (const [x,z] of s.seats) chair(k,x,z,pi/2-.095,gold,false);
-      liveSet(k);
-      couch(k,8.68,10.69,0,2.43,0x764331,gold);
+      couch(k,22.3,10.37,0,2.43,0x764331,gold);
       for (const poly of p.pods) {
         const x = poly.reduce((sum,v)=>sum+v[0],0)/poly.length, z = poly.reduce((sum,v)=>sum+v[1],0)/poly.length;
         k.at(x,z,Math.atan2(poly[1][1]-poly[0][1],poly[1][0]-poly[0][0]),()=>meeting(k,[-1.42,-1.42,2.84,2.84],0,'Meet'));
@@ -226,22 +222,53 @@ function factorial(k, plan) {
   }
 }
 
-export function buildRoom(id, entrance, ground) {
+export function buildRoom(id, entrance, ground, from = 'street') {
+  const cafe = id==='cafe';
+  if (cafe) id = 'flex';
   const plan = plans.find(p=>p.id===id);
+  const back = {p0:'Reception', studio:'Recording studio', garden:'The Garden'};
+  const exits = cafe ? [...doors.flex].reverse() : [...doors[id]];
   const [ox,oz,degrees] = plan.frame ?? [entrance.x,entrance.z,0];
-  const y = ground + Math.max(0,plan.level??0) * 3.75;
+  const y = ground + Math.max(0,plan.level??0) * (plan.shell?3.35:3.75);
   const floors = new Floors({x:ox,z:oz,y,yaw:degrees*pi/180});
   const k = new Kit(floors), h = heights[id] ?? 3.38;
   const office = id in directory;
-  const border = shell(k,plan,h);
-  if (office) factorial(k,plan);
-  else if (plan.shell) itnig(k,plan);
-  else venue(k,plan);
-  for (const door of doors[id]) threshold(k,door,office?pink:gold);
+  let border;
+  if (id==='flex') {
+    border = openHouse(k);
+    venue(k,plan);
+    if (back[from]) {
+      exits.unshift([3.13,6.41,pi,from,back[from]]);
+      k.box(3.13,1.22,6.28,.055,2.44,.05,coal);
+      k.sign('←   '+back[from],3.13,2.26,6.32,1.55,.36,'#18302f','#ffca41');
+    }
+  } else if (plan.shell) {
+    border = workplace(k,plan);
+    itnig(k,plan);
+    if (id==='p0') threshold(k,exits.find(d=>d[3]==='studio'),gold);
+  } else {
+    border = shell(k,plan,h);
+    if (office) factorial(k,plan);
+    else venue(k,plan);
+    for (const door of exits) {
+      if (door[3]==='flex') {
+        const [x,z,yaw] = door;
+        k.at(x,z,yaw+pi,()=>{
+          k.box(0,1.71,.024,1.94,.81,.083,coal);
+          if (id==='garden') {
+            k.box(0,.66,0,.062,1.32,.06,coal);
+            k.block(0,0,1.88,.08,2.12);
+          }
+          k.sign('●  LIVE   /   itnig podcast',0,1.88,.07,1.86,.42,'#fff','#b7202f');
+          k.sign('Garage   ·   Pujades 100',0,1.54,.07,1.86,.26,'#242527','#ffd33f');
+        });
+      } else threshold(k,door,office?pink:gold);
+    }
+  }
   const root = k.finish();
   root.name = plan.name;
   root.position.set(ox,y,oz);
   root.rotation.y = -floors.fa;
   root.updateMatrixWorld();
-  return {id,plan,border,root,floors,seats:k.seats,doors:doors[id]};
+  return {id,plan,border,root,floors,seats:k.seats,doors:exits};
 }
