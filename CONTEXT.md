@@ -63,6 +63,8 @@ _Avoid_: pursuit
 
 **Live pitch**: A four-question startup pitch on the Itnig Podcast in the open garage (Flexroom) connected to Itnig Café at Pujades 100, distinct from the recording studio at Itnig Spaces (Pujades 94).
 
+**Casa 2037**: A fictional future mansion in Pedralbes, reached through a street gate, where the player can meet the robot butler by the pool.
+
 **Beach money**: The rider’s daily allowance for purchases from vendors on the sand.
 
 **Crowd outfit**: A combination of garments worn by one street or beach character, separate from the colours and the things they carry.

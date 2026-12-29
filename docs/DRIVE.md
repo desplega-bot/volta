@@ -44,11 +44,14 @@ While one drives, `bike.pos` is where the car is, as it is where she is on foot.
 | 91.3 | Ràdio Ciutat | Six Catalan reports on neighbourhoods, traffic and weather |
 | 93.8 | Palau Clàssic | Kimiko Ishizaka plays Bach’s Goldberg Variations 4–6 |
 | 96.2 | Nit Elèctrica | Late-night synth pop by HoliznaCC0 |
+| 98.4 | Itnig Podcast | La Tertulia in Spanish with Bernat Farrero and Jordi Romero |
 | 100.8 | Gol 90 | Barça–Madrid in Catalan, from kick-off to the final whistle |
 | 104.7 | Moll Vell | Jazz guitar and bossa with HoliznaCC0 and John Bartmann |
 | 107.1 | Garatge | Punk and grunge by HoliznaCC0 |
 
 The clock covers the whole programme, including presenters and adverts. Each station starts on first tune and keeps running while you tune away. Previous and Next track skip presenter links and adverts. Gol 90 takes one break at half-time. Palau Clàssic plays all three variations without a break.
+
+Itnig Podcast loops a five-minute edit of [the 12 March 2026 episode](https://itnig.net/podcast/c-mo-factorial-construye-sus-agentes-cloudflare-y-las--41fde51527/). The greeting leads into the discussion of Factorial’s funding and valuation. The edit removes the ad break and shortens pauses. `public/data/radio/itnig.mp3` is separate from the generated talk tracks and the shorter recording in the garage.
 
 [The running order](../src/drive/radio-catalog.js) uses local MP3s in `public/data/radio/`. The artists released the music recordings under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). [Music sources](../tools/drive/radio/music.json) lists the individual Free Music Archive pages, audio URLs and checksums. See also [Open Goldberg Variations](https://opengoldbergvariations.org/). Run `python3 tools/drive/radio/music.py` with curl and FFmpeg to verify, level and encode the tracks. See [talk radio](../tools/drive/radio/speech.md) for scripts, voices, crowd recordings and rebuild instructions.
 

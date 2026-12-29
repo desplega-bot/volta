@@ -34,7 +34,8 @@ function shadow({ data, nx, nz, x, z }, hubs) {
   return floor;
 }
 
-function assemble(files, materials, eye) {
+/** Assemble a stationary car from the body and cabin packs. The caller owns the finishes. */
+export function assembleCar(files, materials, eye) {
   const root = new THREE.Group(), J = joints(root, { ...files[1].parts, ...files[0].parts });
   for (const file of files) for (const { name, part, geometry } of file.meshes) {
     if (name === 'shade' || name === 'swept') continue;
@@ -158,7 +159,7 @@ export function miniature(cover) {
         if (canvas.parentNode !== parent) parent.prepend(canvas);
         hint.textContent = 'Loading preview…';
         const spec = MODELS[id];
-        const next = character ? await previewCharacter() : car ? assemble(await loadCar(id, true), finish.materials, new THREE.Vector3(...spec.eye)) : await previewBike(id);
+        const next = character ? await previewCharacter() : car ? assembleCar(await loadCar(id, true), finish.materials, new THREE.Vector3(...spec.eye)) : await previewBike(id);
         if (version !== request) { next.dispose(); return; }
         subject = next;
         scene.add(subject.root);
@@ -328,7 +329,7 @@ export function showroom(stage) {
       heading.textContent = name;
       stats.textContent = `0–60 mph in ${mph60} s  ·  ${Math.round(spec.top * 3.6)} km/h  ·  ${spec.mass.toLocaleString('en-GB')} kg`;
       car?.dispose();
-      car = assemble(files, finish.materials, new THREE.Vector3(...selected.eye));
+      car = assembleCar(files, finish.materials, new THREE.Vector3(...selected.eye));
       doors.hidden = !car.doors.available;
       scene.add(car.root);
       last = performance.now();
