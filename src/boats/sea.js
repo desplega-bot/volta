@@ -26,7 +26,7 @@ export class Sea {
    */
   constructor({ river, ring = [], buoys = [], surface, afloat = () => [] }) {
     Object.assign(this, { ring, surface, afloat });
-    this.water = new Grid(32); this.solid = new Grid(32); this.buoys = new Grid(64);
+    this.water = new Grid(96); this.solid = new Grid(32); this.buoys = new Grid(64);
     const { v, i } = river;
     for (let k = 0; k < i.length; k += 3) {
       const t = [0, 1, 2].flatMap(q => [v[i[k + q] * 2], v[i[k + q] * 2 + 1]]);
