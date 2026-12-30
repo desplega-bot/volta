@@ -1,8 +1,9 @@
-# The rooms behind the windows of homes: models them, and bakes each into pictures that src/facade/homes.js puts together again.
+# The rooms behind the windows of homes, offices, schools and the rest: models them, and bakes each into pictures that src/facade/homes.js puts together again.
 #   blender -b --factory-startup -P tools/blender/rooms.py -- [room ...] [--fast]     then: node tools/rooms.mjs
-# A room is a box 4 m wide, 3 m high and 4.2 m deep (x to the right, y into the house, z up), seen from 5 m in front of the glass. For each one, in work/rooms:
+# A room is a box 4 m wide (7 m if it is marked @wide), 3 m high and 4.2 m deep (x to the right, y into the house, z up), seen from 5 m in front of the glass.
+# Every picture has the same number of dots, so those of a wide room are wider than they are high. For each one, in work/rooms:
 #   <room>-paint   its colours without any light
-#   <room>-lamps   the light of one lamp in each of red, green and blue, as if everything were white: 0 the ceiling lamp, 1 the lamp by the sofa, bed or worktop, 2 the screen or strip
+#   <room>-lamps   the light of one lamp in each of red, green and blue, as if everything were white: 0 the ceiling lamps, 1 the small lamps by the sofa, bed, desk or wall, 2 the screens or strips
 #   <room>-depth   how far behind the glass each dot lies (red), and where the walls are painted (green)
 # Light adds up, so the game can switch and colour the three lamps as it likes without working out any light.
 import bpy, math, os, random, sys
@@ -11,6 +12,7 @@ import numpy as np
 W, H, D, EYE = 4.0, 3.0, 4.2, 5.0
 PX, PY, RANGE = 480, 360, 8.0
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'work', 'rooms')
+TMP = os.path.join(OUT, f'tmp{os.getpid()}.exr')
 args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 FAST = '--fast' in args
 wanted = [a for a in args if not a.startswith('--')]
@@ -186,7 +188,7 @@ def clay(): return mat('clay', 0xb0643f, .8)
 
 
 def shell(floor, wall=None, ceiling=None, back=None, side=None, rose=False, skirting=True):
-    """The box itself. back, side: tiles or paper instead of the paint that the game may change."""
+    """The box itself. back, side: tiles or paper instead of the paint that the game may change. rose: a cornice, and where along the ceiling its plaster roses are."""
     w = wall or mat('wall', 0xdedad0, .9, wall=True)
     box(-W / 2, 0, -.1, W / 2, D, 0, floor, 0)
     box(-W / 2, 0, H, W / 2, D, H + .1, ceiling or mat('ceiling', 0xf0eee8, .95), 0)
@@ -199,7 +201,8 @@ def shell(floor, wall=None, ceiling=None, back=None, side=None, rose=False, skir
     if rose:  # the plaster cornice of an old flat
         for q in ((-W / 2, D - .09, H - .1, W / 2, D, H), (-W / 2, -.2, H - .1, -W / 2 + .09, D, H), (W / 2 - .09, -.2, H - .1, W / 2, D, H)):
             box(*q, mat('ceiling', 0xf0eee8, .95), .03)
-        cyl(0, 2.1, H - .035, H, .34, mat('ceiling', 0xf0eee8, .95))
+        for x in (0,) if rose is True else rose:
+            cyl(x, 2.1, H - .035, H, .34, mat('ceiling', 0xf0eee8, .95))
 
 
 def door(x, m, wide=.82):
@@ -491,9 +494,13 @@ def toilet(x, y=D):
 
 
 ROOMS = {}
-def room(f):
-    ROOMS[f.__name__] = f
+def room(f, width=4.0):
+    ROOMS[f.__name__] = f, width
     return f
+
+
+def wide(f):
+    return room(f, 7.0)
 
 
 @room
@@ -803,6 +810,805 @@ def bathroom2():  # a bath behind a curtain, green tiles to shoulder height
     strip((.24, D - .3, .275), (.86, D - .3, .275), power=3)
 
 
+# ---- offices, schools, hospitals, hotels, shops and workshops, and wide living rooms
+def grid(): return mat('ceilgrid', 0xeeede8, .95, tex=('tiles', 0xcfcec8, (.6, .6), 'xy'))
+def dull(): return mat('greypaint', 0xc3c6c6, .45)
+def plastic(h): return mat(f'plastic{h}', h, .45)
+
+
+def panel(x, y, w, d, lamp=0, power=9):
+    """A flat lighted panel in the ceiling."""
+    box(x - w / 2 - .02, y - d / 2 - .02, H - .025, x + w / 2 + .02, y + d / 2 + .02, H - .002, white(), 0)
+    box(x - w / 2, y - d / 2, H - .032, x + w / 2, y + d / 2, H - .02, mat(f'panel{lamp}', 0xf6f6f2, lamp=lamp, power=7), 0)
+    light('AREA', (x, y, H - .045), power * 7, lamp, (w, d), (x, y, 0))
+
+
+def bar(x0, x1, y, z, lamp=0, power=9):
+    """A long lamp on two wires over a table: most of its light falls down, some goes up."""
+    for x in (x0 + .15, x1 - .15):
+        rod((x, y, z), (x, y, H), .004, black())
+    box(x0, y - .035, z, x1, y + .035, z + .05, black(), .004)
+    box(x0 + .01, y - .028, z - .012, x1 - .01, y + .028, z, mat(f'bar{lamp}', 0xffffff, lamp=lamp, power=16), 0)
+    light('AREA', ((x0 + x1) / 2, y, z - .02), power * 7, lamp, (x1 - x0, .06), ((x0 + x1) / 2, y, 0))
+    light('AREA', ((x0 + x1) / 2, y, z + .07), power * 2, lamp, (x1 - x0, .06), ((x0 + x1) / 2, y, 9))
+
+
+def sconce(x, z, lamp=1, power=3, side=None, y=2.0):
+    """A cloth shade on the back wall, or on a side wall at y."""
+    if side:
+        s = -1 if side == 'left' else 1
+        rod((s * W / 2, y, z + .06), (s * (W / 2 - .14), y, z + .06), .012, brass())
+        shade(s * (W / 2 - .14), y, z, .09, .19, lamp, power)
+    else:
+        rod((x, D, z + .06), (x, D - .14, z + .06), .012, brass())
+        shade(x, D - .14, z, .09, .19, lamp, power)
+
+
+def piclight(x, z, lamp=1, power=3, wide=.4):
+    """A small brass lamp on an arm above a picture or a board; z is its height."""
+    rod((x, D, z), (x, D - .2, z + .05), .009, brass())
+    rod((x - wide / 2, D - .2, z + .05), (x + wide / 2, D - .2, z + .05), .022, brass())
+    rod((x - wide / 2 + .02, D - .2, z + .032), (x + wide / 2 - .02, D - .2, z + .032), .012, mat(f'pic{lamp}', 0xffffff, lamp=lamp, power=22))
+    light('AREA', (x, D - .2, z + .015), power * 6, lamp, (wide, .04), (x, D - .02, z - .7))
+
+
+def reading(x, y, z, lamp=1, power=3, reach=.26, m=None):
+    """A desk lamp with a jointed arm and a metal hood; reach is how far the hood hangs to the side of its foot."""
+    p = m or black()
+    cyl(x, y, z, z + .02, .07, p)
+    rod((x, y, z), (x - reach * .35, y, z + .27), .009, p)
+    rod((x - reach * .35, y, z + .27), (x + reach, y, z + .4), .009, p)
+    cyl(x + reach, y, z + .32, z + .42, .075, p, .03)
+    ball(x + reach, y, z + .325, .035, mat(f'bulb{lamp}', 0xffffff, lamp=lamp, power=22))
+    light('SPOT', (x + reach, y, z + .31), power * 14, lamp, .03, (x + reach, y, 0), 2.3)
+
+
+def monitor(x, y, z, w=.56, h=.33, turn=0, lamp=2, power=3, second=0x31465f):
+    """A screen on a foot, looking to -y (towards the window) when turn is 0."""
+    c, s = math.cos(turn), math.sin(turn)
+    P = lambda v: (x - v * s, y + v * c)
+    cyl(*P(.05), z, z + .012, .1, black())
+    box(P(.04)[0] - .02, P(.04)[1] - .02, z, P(.04)[0] + .02, P(.04)[1] + .02, z + .2, black(), 0)
+    box(x - w / 2, y - .015, z + .11, x + w / 2, y + .015, z + .11 + h, black(), .004, turn)
+    p = P(-.017)
+    box(p[0] - w / 2 + .012, p[1] - .002, z + .122, p[0] + w / 2 - .012, p[1] + .002, z + .098 + h, mat(f'monitor{lamp}{second}', 0x8c9fb3, .3, lamp=lamp, power=7, tex=('cloth', second, 4, 'xzy')), 0, turn)
+    light('AREA', (*P(-.04), z + .11 + h / 2), power * 5, lamp, (w, h), (*P(-2), z + .1))
+
+
+def swivel(x, y, m, turn=0):
+    """An office chair on five castors."""
+    c, s = math.cos(turn), math.sin(turn)
+    P = lambda u, v, z: (x + u * c - v * s, y + u * s + v * c, z)
+    for i in range(5):
+        a = i * 1.257 + .3
+        rod((x, y, .1), (x + .27 * math.cos(a), y + .27 * math.sin(a), .06), .018, black())
+        ball(x + .27 * math.cos(a), y + .27 * math.sin(a), .035, .034, black())
+    cyl(x, y, .08, .42, .028, steel())
+    soft(x, y, .42, .48, .47, .1, m, turn)
+    rod(P(0, .2, .44), P(0, .26, .75), .02, black())
+    p = P(0, .25, 0)
+    soft(p[0], p[1], .58, .44, .09, .5, m, turn)
+    for u in (-.27, .27):
+        rod(P(u, .04, .46), P(u, .04, .66), .014, black())
+        q = P(u, 0, 0)
+        box(q[0] - .03, q[1] - .13, .655, q[0] + .03, q[1] + .13, .685, black(), .008, turn)
+
+
+def drape(a, b, z0, z1, m, step=.062):
+    """A gathered curtain that hangs from a to b."""
+    d = math.dist(a, b)
+    u, n = ((b[0] - a[0]) / d, (b[1] - a[1]) / d), max(2, round(d / step))
+    for i in range(n):
+        t, o = d * (i + .5) / n, .014 if i % 2 else -.014
+        cyl(a[0] + u[0] * t - u[1] * o, a[1] + u[1] * t + u[0] * o, z0, z1, step * .62, m, step * .54, 10)
+
+
+def pile(x, y, z, n, seed, w=.3, d=.27, hues=(0x35506b, 0xe5dfd2, 0xb4573a, 0x8b9a86, 0x2d3138, 0xd3a24a, 0xa7b7c2, 0x6d3f47)):
+    """Folded clothes, one on the other."""
+    r = random.Random(seed)
+    for i in range(n):
+        c, v = r.choice(hues), r.uniform(-.01, .01)
+        box(x - w / 2 + v, y - d / 2, z + i * .042, x + w / 2 + v, y + d / 2, z + i * .042 + .038, mat(f'folded{c}', c, .95), .014)
+
+
+def clothes(x0, x1, y, seed, tall=1.42, long=.85, turn='x', hues=(0x35506b, 0xe5dfd2, 0xb4573a, 0x8b9a86, 0x2d3138, 0xd3a24a, 0xa7b7c2, 0x6d3f47)):
+    """A rail full of clothes on hangers; with turn 'y' it runs into the room, x0 and x1 are then measured that way and y is its place across."""
+    r, Q = random.Random(seed), (lambda t, o: (t, y + o)) if turn == 'x' else (lambda t, o: (y + o, t))
+    for t in (x0, x1):
+        rod((*Q(t, 0), .03), (*Q(t, 0), tall), .016, black())
+        rod((*Q(t, -.24), .03), (*Q(t, .24), .03), .016, black())
+    rod((*Q(x0, 0), tall), (*Q(x1, 0), tall), .014, black())
+    t = x0 + .08
+    while t < x1 - .1:
+        c, w, h, k = r.choice(hues), r.uniform(.17, .23), long * r.uniform(.72, 1), r.randint(2, 5)
+        for _ in range(k):
+            if t > x1 - .08:
+                break
+            m = mat(f'folded{c}', c, .95)
+            rod((*Q(t, 0), tall), (*Q(t, 0), tall - .1), .004, steel())
+            a, b = Q(t - .017, -w), Q(t + .017, w)
+            box(min(a[0], b[0]), min(a[1], b[1]), tall - .14 - h, max(a[0], b[0]), max(a[1], b[1]), tall - .14, m, .014)
+            a, b = Q(t - .015, -w * .6), Q(t + .015, w * .6)
+            box(min(a[0], b[0]), min(a[1], b[1]), tall - .15, max(a[0], b[0]), max(a[1], b[1]), tall - .09, m, .01)
+            t += .052
+        t += r.uniform(.01, .06)
+
+
+def rack(x0, x1, tall, rows, seed, y1=D, deep=.45, m=None, bays=2, hues=(0x3f6a8c, 0xc4683a, 0x7d8790, 0xd8b04a, 0xb8925f, 0xb8925f, 0x5b7a58)):
+    """Steel shelving with crates and cartons on it."""
+    r, f = random.Random(seed), m or mat('racksteel', 0x5c6670, .45)
+    for i in range(bays + 1):
+        x = x0 + (x1 - x0) * i / bays
+        for y in (y1 - deep, y1 - .04):
+            box(x - .02, y - .02, 0, x + .02, y + .02, tall, f, 0)
+    for j in range(rows):
+        z = .12 + (tall - .2) * j / (rows - 1)
+        box(x0, y1 - deep - .01, z, x1, y1 - .02, z + .035, f, .003)
+        room_up = (tall - .2) / (rows - 1) - .08 if j < rows - 1 else .3
+        for i in range(bays):
+            a, end = x0 + (x1 - x0) * i / bays + .04, x0 + (x1 - x0) * (i + 1) / bays - .04
+            while a < end - .2:
+                w, h, c = min(r.uniform(.26, .46), end - a), min(room_up, r.uniform(.17, .34)), r.choice(hues)
+                if r.random() < .86:
+                    box(a, y1 - deep + r.uniform(.01, .05), z + .035, a + w - .02, y1 - .06, z + .035 + h, plastic(c), .012)
+                    box(a - .004, y1 - deep - .002, z + h - .005, a + w - .016, y1 - .055, z + .035 + h + .004, plastic(c), .006)
+                    box(a + w * .3, y1 - deep - .006, z + .035 + h * .4, a + w * .62, y1 - deep + .02, z + .035 + h * .66, white(), 0)
+                a += w
+
+
+def wardbed(x, quilt, seed=0):
+    """A hospital bed with its head to the back wall: rails, castors, a raised pillow end."""
+    f, y0, y1 = plastic(0xd9dcda), D - 2.28, D - .22
+    for u in (-.38, .38):
+        for y in (y0 + .22, y1 - .22):
+            cyl(x + u, y, .1, .3, .02, steel())
+            ball(x + u, y, .07, .068, plastic(0x4a4f54), 1)
+    box(x - .4, y0 + .2, .28, x + .4, y1 - .2, .34, dull(), .01)
+    box(x - .2, y0 + .6, .32, x + .2, y1 - .6, .46, dull(), .01)
+    box(x - .46, y0 + .03, .44, x + .46, y1 - .02, .52, f, .015)
+    soft(x, (y0 + y1) / 2, .51, .9, y1 - y0 - .08, .17, white())
+    soft(x, y0 + .72, .57, .98, 1.36, .15, quilt)
+    box(x - .47, y0 + 1.3, .6, x + .47, y0 + 1.5, .735, white(), .03)
+    soft(x, y1 - .3, .67, .64, .4, .14, white(), 0, .3)
+    for y, top in ((y0, .92), (y1, 1.12)):
+        box(x - .46, y - .02, .4, x + .46, y + .02, top, f, .03)
+        box(x - .36, y - .027, .56, x + .36, y + .027, top - .1, plastic(0x8fb0b4), .02)
+    for s in (-1, 1):
+        for z in (.76, .85, .94):
+            rod((x + s * .49, y0 + .75, z), (x + s * .49, y1 - .35, z), .013, steel())
+        for y in (y0 + .75, y0 + 1.22, y1 - .35):
+            rod((x + s * .49, y, .47), (x + s * .49, y, .94), .013, steel())
+
+
+def dining(x, y, w, d, m, seat, ends=True, across=None, legs=None):
+    """A table with chairs all round it."""
+    table(x, y, w, d, .75, m, legs)
+    n = across or max(1, int(w / .6))
+    for i in range(n):
+        u = x + (i - (n - 1) / 2) * w / n
+        chair(u, y - d / 2 - .2, seat, math.pi, legs)
+        chair(u + .03, y + d / 2 + .2, seat, 0, legs)
+    if ends:
+        chair(x - w / 2 - .28, y, seat, math.pi / 2, legs)
+        chair(x + w / 2 + .28, y, seat, -math.pi / 2, legs)
+
+
+def fruit(x, y, z, m=None):
+    cyl(x, y, z, z + .06, .13, m or mat('plate', 0xe9e4d6, .3), .19)
+    for i, h in enumerate((0xd6902f, 0xc2452d, 0x88a03c, 0xd6902f)):
+        ball(x - .05 + (i % 2) * .1, y - .04 + (i // 2) * .09, z + .08, .048, mat(f'fruit{h}', h, .5))
+
+
+@wide
+def hall1():  # an old Eixample flat: two rooms made one, tiles laid like a carpet, a dome lamp over the dining table
+    shell(mat('hydraulic3', 0xc8b48e, .45, tex=('check', 0x7f8f7c, .2)), rose=(-1.9, 1.75))
+    edge, line = mat('border', 0x7d4a3a, .45, tex=('check', 0x9b6a50, .1)), mat('borderline', 0x3d3a38, .45)
+    for x0, x1 in ((-3.3, -.2), (.2, 3.3)):
+        for q in ((x0, .3, x1, .5), (x0, D - .5, x1, D - .3), (x0, .3, x0 + .2, D - .3), (x1 - .2, .3, x1, D - .3)):
+            box(q[0], q[1], 0, q[2], q[3], .003, edge, 0)
+        for q in ((x0 + .2, .5, x1 - .2, .54), (x0 + .2, D - .54, x1 - .2, D - .5), (x0 + .2, .5, x0 + .24, D - .5), (x1 - .24, .5, x1 - .2, D - .5)):
+            box(q[0], q[1], 0, q[2], q[3], .004, line, 0)
+    door(0, mat('olddoor', 0xcfc6b2, .5), 1.0)
+    dining(-1.9, 1.95, 1.7, .95, walnut(), walnut(), across=2)
+    fruit(-1.9, 1.95, .75)
+    cyl(-1.45, 2.1, .75, 1.02, .036, mat('bottle', 0x2f4a33, .15), .03)
+    dome(-1.9, 1.95, 1.75, .28, mat('shadegreen', 0x2f5a47, .35), 0, 9)
+    box(-2.75, D - .48, .06, -1.05, D - .03, .9, walnut(), .012)
+    for i in range(4):
+        box(-2.73 + i * .42, D - .495, .12, -2.33 + i * .42, D - .478, .84, walnut(), .006)
+        ball(-2.4 + i * .42 - (.27 if i % 2 else 0), D - .505, .55, .018, brass())
+    tablelamp(-2.5, D - .25, .9, power=3.4)
+    plant(-1.3, D - .25, .9, .46, 131, mat('glaze', 0x5f7f86, .25))
+    books(-2.2, -1.75, D - .1, .9, .24, 133)
+    picture(-1.9, 1.5, 1.15, .72, 0xd7c08c, 0x54705f, frame=brass())
+    box(-3.47, 2.35, 0, -3.05, 3.55, 2.2, walnut(), .015)
+    for z in (.95, 1.35, 1.75):
+        box(-3.06, 2.42, z - .03, -3.03, 3.48, z - .012, brass(), 0)
+        books(2.46, 3.44, -3.06, z, .3, int(z * 100), .035, .12, 'y')
+    picture(0, 1.35, .55, .75, 0xe6d6bd, 0x8c3b2a, 'left', 1.5, brass())
+    sofa(1.85, 3.45, 2.1, mat('wine', 0x7a3b3a, .95, tex=('cloth', 0x6a302f, 40, 'xyz')), 0, 3, ((-.72, 0xd8b35c), (.68, 0xe2d8c3)), walnut())
+    picture(1.35, 1.38, .7, .9, 0x31505f, 0xe2c79a, frame=brass())
+    picture(2.22, 1.5, .56, .7, 0xe8dcc4, 0xb4563c, frame=walnut())
+    piclight(1.35, 2.4, power=2.2)
+    rug(1.85, 2.15, 2.4, 1.6, 0x31485b, 0xcdb58b, 'art', 4)
+    table(1.85, 2.2, 1.05, .6, .42, walnut())
+    box(1.6, 2.08, .42, 1.9, 2.3, .45, mat('book3', 0xc99a3f, .7), .003, .2)
+    cyl(2.15, 2.25, .42, .5, .035, mat('mug5', 0xe8dcc4, .4))
+    soft(.72, 1.75, .22, .72, .72, .22, mat('ochre', 0xb98a45, .95), -.9)
+    soft(.47, 1.58, .3, .74, .2, .6, mat('ochre', 0xb98a45, .95), math.pi / 2 + .35)
+    for u, v in ((-.25, -.2), (.25, -.2), (.25, .25), (-.25, .25)):
+        cyl(.72 + u, 1.75 + v, 0, .24, .016, walnut(), .022)
+    floorlamp(3.12, 3.7, 1.66, power=2.8)
+    box(3.08, 1.25, 0, 3.47, 2.75, .48, walnut(), .012)
+    screen(2.0, 1.15, .66, 'right', .56)
+    dome(1.85, 2.2, 2.05, .24, mat('shadegreen', 0x2f5a47, .35), 0, 7)
+
+
+@wide
+def hall2():  # parquet of the fifties: a sofa with its back to a round table, a piano, a wall of books
+    shell(mat('parquet', 0x9a6f45, .45, tex=('tiles', 0x6e4b2c, (.5, .09), 'yxz')), rose=(-1.8, 2.0))
+    shelves(-3.3, -1.0, 0, 2.3, 5, 6, walnut(), 211, .32, fill=.95)
+    door(-.35, white(), .84)
+    picture(.62, 1.35, .62, .84, 0xe9e1d0, 0x3d6f86, frame=pine())
+    sofa(-.45, 2.05, 1.95, mat('petrol', 0x35606b, .95, tex=('cloth', 0x2b525c, 40, 'xyz')), -math.pi / 2, 2, ((-.6, 0xc9a13f), (.55, 0xb5563c)), walnut())
+    rug(-1.75, 2.0, 1.9, 2.2, 0xb8492f, 0xe6d3ac, 'art', 4)
+    cyl(-1.65, 2.0, .34, .38, .42, oak())
+    for a in (0, 2.1, 4.2):
+        rod((-1.65 + .3 * math.cos(a), 2.0 + .3 * math.sin(a), 0), (-1.65 + .24 * math.cos(a), 2.0 + .24 * math.sin(a), .35), .017, oak())
+    box(-1.8, 1.9, .38, -1.54, 2.1, .415, mat('book2', 0x2f4a63, .7), .003, .3)
+    box(-3.47, 1.2, .14, -3.08, 2.8, .5, walnut(), .012)
+    for y in (1.3, 2.7):
+        cyl(-3.27, y, 0, .15, .02, walnut())
+    screen(2.0, 1.1, .64, 'left', .58)
+    floorlamp(-.68, 3.4, 1.64, power=3.2)
+    globe(-1.8, 2.1, 2.3, .22, power=8)
+    cyl(1.75, 1.9, .715, .75, .62, oak())
+    cyl(1.75, 1.9, .03, .72, .05, oak())
+    cyl(1.75, 1.9, 0, .04, .3, oak(), .26)
+    for a in (.55, 1.95, 3.6, 5.1):
+        chair(1.75 + .86 * math.cos(a), 1.9 + .78 * math.sin(a), oak(), a - math.pi / 2)
+    fruit(1.75, 1.9, .75, mat('bowl2', 0x3f6f78, .3))
+    globe(1.75, 1.9, 1.95, .19, power=8, rice=False)
+    box(1.45, D - .56, .02, 2.95, D - .04, .98, walnut(), .012)
+    box(1.42, D - .6, .98, 2.98, D - .02, 1.02, walnut(), .008)
+    box(1.5, D - .76, .6, 2.9, D - .5, .68, walnut(), .008)
+    box(1.55, D - .75, .68, 2.85, D - .56, .7, mat('ivory', 0xf1ecdc, .25), 0)
+    for i in range(26):
+        if i % 7 not in (2, 6):
+            box(1.61 + i * .047, D - .68, .7, 1.635 + i * .047, D - .56, .715, black(), 0)
+    for x in (1.55, 2.85):
+        box(x - .035, D - .74, 0, x + .035, D - .66, .61, walnut(), .008)
+    box(1.95, D - .58, 1.02, 2.4, D - .55, 1.3, mat('sheets', 0xefe9da, .9), .002)
+    box(1.95, 2.98, .44, 2.6, 3.24, .5, mat('ochre', 0xb98a45, .95), .02)
+    for x in (2.0, 2.55):
+        for y in (3.02, 3.2):
+            cyl(x, y, 0, .45, .016, walnut())
+    tablelamp(2.75, D - .28, 1.02, power=3, m=brass())
+    picture(1.75, 1.45, .5, .68, 0x24262b, 0xd9a441)
+    picture(2.35, 1.6, .42, .54, 0xe6e0d2, 0x7a3b3a)
+    picture(0, 1.3, .9, .7, 0xcfd8d2, 0x3c5a45, 'right', 2.3, pine())
+    plant(3.1, 1.15, 0, 1.25, 217, mat('pot', 0xded8cb, .8))
+    strip((-3.25, D - .3, 2.33), (-1.05, D - .3, 2.33), power=3, to=(-2.15, D, 9))
+
+
+@wide
+def hall3():  # a new flat in one piece: a kitchen with an island at one side, a low sofa at the other
+    shell(mat('palefloor', 0xd0b48c, .5, tex=('wood', 0xbd9d72, 2.0, 'yxz')))
+    units(.55, 2.95, .92, mat('sagefront', 0x8d9d8c, .5), mat('stone', 0xd9d6ce, .25), tiles=mat('metro', 0xf1f1ec, .15, tex=('tiles', 0xb4b2aa, (.2, .1), 'xzy')), hob=2.05, sink=1.15, oven=True, gap=2.05)
+    fridge(3.18, mat('fridge', 0xd4d7d8, .35), 2.0)
+    for i, h in enumerate((0xd8cdb6, 0xa8553a, 0x6f7f8c)):
+        cyl(1.5 + i * .1, D - .16, .92, 1.05 + (i % 2) * .05, .042, mat(f'jar{i}', h, .4))
+    box(.85, 1.95, .06, 2.75, 2.6, .9, mat('sagefront', 0x8d9d8c, .5), .008)
+    box(.78, 1.7, .9, 2.82, 2.66, .94, mat('stone', 0xd9d6ce, .25), .008)
+    for x in (1.2, 1.8, 2.4):
+        cyl(x, 1.5, .62, .66, .17, oak())
+        for a in (.8, 2.4, 3.9, 5.5):
+            rod((x + .18 * math.cos(a), 1.5 + .18 * math.sin(a), 0), (x + .11 * math.cos(a), 1.5 + .11 * math.sin(a), .62), .012, black())
+    fruit(2.35, 2.15, .94)
+    plant(1.05, 2.3, .94, .4, 311, mat('pot', 0xded8cb, .8))
+    for x in (1.25, 1.8, 2.35):
+        rod((x, 2.15, 2.0), (x, 2.15, H), .004, black())
+        cyl(x, 2.15, 1.84, 2.02, .11, mat('shadeclay', 0xb0643f, .6), .035)
+        ball(x, 2.15, 1.85, .05, mat('bulb1', 0xffffff, lamp=1, power=22))
+        light('SPOT', (x, 2.15, 1.83), 90, 1, .04, (x, 2.15, 0), 2.4)
+    strip((.6, D - .3, 1.472), (1.7, D - .3, 1.472), power=2.5)
+    strip((2.4, D - .3, 1.472), (2.9, D - .3, 1.472), power=1.2)
+    door(-.15, white(), .82)
+    sofa(-2.05, 3.5, 2.4, mat('grey', 0x8b8d8c, .95, tex=('cloth', 0x797b7a, 40, 'xyz')), 0, 3, ((-.9, 0xc9603f), (-.45, 0xe2d8c3), (.85, 0x3d6f86)), oak())
+    soft(-3.0, 2.75, .14, .82, .75, .3, mat('grey', 0x8b8d8c, .95, tex=('cloth', 0x797b7a, 40, 'xyz')))
+    for u, v in ((-.3, -.28), (.3, -.28)):
+        cyl(-3.0 + u, 2.75 + v, 0, .16, .018, oak(), .024)
+    picture(-2.1, 1.35, 1.5, .95, 0xefe6d6, 0xc9704c, frame=pine())
+    rug(-1.9, 2.0, 2.4, 1.6, 0xe2dccd, 0x9aa39c, 'stripes', 1.3)
+    for x, y, r, z in ((-1.75, 2.05, .38, .36), (-1.2, 2.3, .26, .46)):
+        cyl(x, y, z - .03, z, r, oak())
+        for a in (.3, 2.4, 4.5):
+            rod((x + r * .7 * math.cos(a), y + r * .7 * math.sin(a), 0), (x + r * .7 * math.cos(a), y + r * .7 * math.sin(a), z - .02), .012, black())
+    box(-1.92, 1.95, .36, -1.65, 2.14, .39, mat('book2', 0x2f4a63, .7), .003, .3)
+    cyl(-1.2, 2.3, .46, .62, .05, mat('vase', 0x4f7480, .35), .03)
+    box(-3.47, .95, .16, -3.1, 2.25, .5, white(), .01)
+    screen(1.6, 1.15, .66, 'left', .6)
+    floorlamp(-.88, 3.6, 1.62, power=2.4)
+    plant(-.72, 1.2, 0, 1.1, 313, mat('pot', 0xded8cb, .8))
+    picture(0, 1.4, .7, .9, 0xc7d4da, 0x2f5d73, 'right', 1.7, white())
+    rail(-3.0, -.6, 2.4, 0, 9, 4)
+    rail(.6, 3.0, 2.75, 0, 9, 4)
+
+
+@wide
+def office1():  # an open floor: two islands of desks, screens still on, low cupboards along the wall
+    shell(mat('carpet', 0x6f7678, .98, tex=('tiles', 0x666d6f, (.5, .5), 'xy')), ceiling=grid())
+    for x in (-2.4, 0, 2.4):
+        for y in (1.2, 3.0):
+            panel(x, y, 1.2, .3)
+    seat, top = mat('seat', 0x2f3b45, .9), mat('deskwhite', 0xe9e7e1, .4)
+    for n, cx in enumerate((-1.75, 1.75)):
+        for i in range(2):
+            x = cx + (i - .5) * 1.5
+            for j, y in enumerate((1.75, 2.53)):
+                table(x, y, 1.47, .75, .74, top, dull())
+                k = n * 4 + i * 2 + j
+                monitor(x + (.1 if k % 2 else -.12), y + (.17 if j == 0 else -.17), .74, .6, .35, 0 if j == 0 else math.pi, second=(0x31465f, 0x5a6f7c, 0x3f5a54)[k % 3])
+                q = -.17 if j == 0 else .17
+                box(x - .24, y + q - .06, .74, x + .18, y + q + .06, .757, white(), .004)
+                box(x - .62, y - .12, .74, x - .4, y + .18, .74 + .02 * (1 + k % 3), mat('paper', 0xf2efe6, .9), .002, .1 * (k % 3))
+                cyl(x + .58, y + q * .5, .74, .83, .036, mat(f'mug{k % 3}', (0xc2452d, 0x4f7480, 0xe6b83c)[k % 3], .4))
+                box(x + .3, y - .28, .08, x + .68, y + .28, .6, dull(), .008)
+            swivel(x - .12, 1.12 - .08 * i, seat, math.pi + (.35 if i else -.2))
+            swivel(x + .05, 3.2, seat, .3 * (1 - 2 * i))
+        box(cx - 1.48, 2.125, .72, cx + 1.48, 2.155, 1.08, mat('felt', 0x7d9490, .98), .006)
+        for q in (-.13, 1.36):
+            reading(cx + q, 1.95, .74, power=6, reach=-.3)
+    for i in range(4):
+        x = -3.4 + i * .82
+        box(x, D - .45, .04, x + .8, D - .02, 1.12, white(), .006)
+        box(x + .395, D - .456, .08, x + .405, D - .448, 1.08, black(), 0)
+        rod((x + .35, D - .47, .55), (x + .35, D - .47, .7), .007, steel())
+        rod((x + .45, D - .47, .55), (x + .45, D - .47, .7), .007, steel())
+    r = random.Random(41)
+    for i in range(17):
+        if i % 6 != 5:
+            h = (0x3d5a78, 0x8a8f93, 0xb4573a, 0xe6e0d2)[r.randrange(4)]
+            box(-3.3 + i * .078, D - .36, 1.12, -3.226 + i * .078, D - .06, 1.44, mat(f'binder{h}', h, .6), .003)
+    plant(-1.55, D - .24, 1.12, .5, 401, white())
+    tablelamp(-.55, D - .24, 1.12, power=.9)
+    picture(-1.05, 1.75, .9, .62, 0xe9e1d0, 0x3f6f78, frame=white())
+    door(.55, mat('glassdoor', 0xa9b6b9, .15), .86)
+    shelves(1.35, 3.45, 0, 1.9, 4, 5, white(), 43, .36, fill=.9)
+    plant(1.75, D - .2, 1.9, .42, 403)
+    plant(0, 1.55, 0, 1.15, 405, mat('pot', 0xded8cb, .8))
+    picture(0, 1.3, 1.2, .8, 0x2f4a63, 0xe7dcc2, 'left', 2.4, white())
+    picture(0, 1.3, 1.2, .8, 0xe6b83c, 0xe9e1d0, 'right', 2.2, white())
+
+
+@wide
+def meeting1():  # a long table under two bars of light, a screen on a wooden wall
+    shell(mat('carpet2', 0x5d6b78, .98, tex=('cloth', 0x536170, 9, 'xyz')))
+    seat = mat('seat2', 0xb0643f, .85)
+    box(-2.6, 1.55, .71, 2.6, 2.75, .75, oak(), .015)
+    for x in (-1.9, 0, 1.9):
+        box(x - .06, 1.75, .02, x + .06, 2.55, .71, black(), .01)
+        box(x - .3, 1.7, 0, x + .3, 2.6, .025, black(), .006)
+    for i in range(6):
+        x = -2.2 + i * .88
+        swivel(x, 1.18 + (.1 if i == 3 else 0), seat, math.pi + (.4 if i == 3 else 0))
+        swivel(x, 3.08, seat, (-.3 if i == 1 else 0))
+        box(x - .15, 1.68, .75, x + .13, 1.9, .756, mat('paper', 0xf2efe6, .9), 0, .08 * (i % 3 - 1))
+        if i % 2:
+            cyl(x + .24, 1.95, .75, .85, .034, mat('glass', 0xb8cfd0, .05))
+    swivel(-2.98, 2.15, seat, math.pi / 2)
+    swivel(2.98, 2.15, seat, -math.pi / 2)
+    for x in (-1.3, 1.35):
+        cyl(x, 2.2, .75, .98, .055, mat('jug', 0xc9d3d3, .15), .045)
+        box(x + .3, 2.0, .75, x + .62, 2.22, .765, black(), .004, .2)
+    cyl(0, 2.15, .75, .81, .1, mat('hubpot', 0x2b2d30, .4), .06)
+    box(-1.55, D - .05, 0, 1.55, D - .01, H, walnut(), 0)
+    for i in range(21):
+        x = -1.5 + i * .15
+        box(x - .025, D - .08, 0, x + .025, D - .045, H, walnut(), 0)
+    box(-1.0, D - .1, 1.05, 1.0, D - .04, 2.15, black(), 0)
+    box(-.98, D - .15, 1.04, .98, D - .06, 2.16, black(), .006)
+    box(-.965, D - .156, 1.055, .965, D - .149, 2.145, mat('bigscreen', 0x8c9fb3, .3, lamp=2, power=6, tex=('cloth', 0x2b4c63, 1.3, 'xzy')), 0)
+    light('AREA', (0, D - .18, 1.6), 50, 2, (1.9, 1.05), (0, 0, 1.2))
+    box(-3.3, D - .035, .95, -1.75, D - .01, 2.05, steel(), .006)
+    box(-3.27, D - .04, .98, -1.78, D - .03, 2.02, mat('whiteboard', 0xf4f5f3, .12), 0)
+    for i, (x, z, w, h) in enumerate(((-3.1, 1.75, .5, .02), (-3.1, 1.6, .36, .02), (-3.1, 1.45, .44, .02), (-2.4, 1.3, .02, .5), (-2.4, 1.3, .5, .02), (-2.3, 1.32, .08, .2), (-2.15, 1.32, .08, .36), (-2.0, 1.32, .08, .28))):
+        box(x, D - .044, z, x + w, D - .039, z + h, mat(f'pen{i % 3}', (0x2f4a63, 0xb4472f, 0x3c5a45)[i % 3], .6), 0)
+    box(-3.2, D - .1, .93, -1.85, D - .02, .95, steel(), 0)
+    piclight(-2.52, 2.2, power=3, wide=.7)
+    box(1.8, D - .45, .1, 3.35, D - .03, .82, walnut(), .01)
+    for i in range(3):
+        box(1.82 + i * .51, D - .465, .14, 2.31 + i * .51, D - .45, .78, white(), .005)
+    box(1.95, D - .36, .82, 2.25, D - .1, 1.18, mat('kettle', 0x2b2d30, .3), .02)
+    for i in range(5):
+        cyl(2.42 + i * .09, D - .24, .82, .9, .036, mat('mugw', 0xe9e4d6, .4))
+    plant(3.12, D - .24, .82, .5, 421, white())
+    picture(2.55, 1.4, 1.1, .7, 0xd98f5c, 0x31505f, frame=white())
+    piclight(2.55, 2.24, power=3, wide=.6)
+    for x in (-1.42, 1.42):
+        strip((x, D - .1, .15), (x, D - .1, 2.85), power=1.2, to=(x * 2, D - .3, 1.5))
+    for y in (1.6, 2.9):
+        sconce(0, 1.75, 1, 2.6, 'left', y)
+        sconce(0, 1.75, 1, 2.6, 'right', y)
+    bar(-2.4, -.15, 2.15, 2.15, power=9)
+    bar(.15, 2.4, 2.15, 2.15, power=9)
+
+
+@wide
+def classroom1():  # rows of small desks that look to a green board at the side, drawings on a line, tube lamps
+    shell(mat('lino', 0xb9a98a, .5, tex=('cloth', 0xad9d7f, 14, 'xyz')), ceiling=grid())
+    low = mat('dado', 0x8fb09c, .5)
+    box(-W / 2, D - .012, 0, W / 2, D - .001, 1.1, low, 0)
+    for x in (-W / 2, W / 2 - .012):
+        box(x, 0, 0, x + .012, D, 1.1, low, 0)
+    for y in (1.15, 2.95):
+        for x in (-2.25, 0, 2.25):
+            tube(x - .75, x + .75, y)
+    hues = (0xc9603f, 0x3d6f86, 0xe6b83c, 0x6f9a62)
+    for i in range(5):
+        for j, y in enumerate((1.05, 1.95, 2.85)):
+            x = -1.95 + i * 1.12 + (.05 if j % 2 else 0)
+            table(x, y, .52, .72, .64, pine(), dull(), .03)
+            chair(x + .42, y, plastic(hues[(i + j * 2) % 4]), -math.pi / 2 + (.3 if (i + j) % 4 == 1 else 0), dull())
+            if (i * 3 + j) % 4 != 1:
+                box(x - .14, y - .18, .64, x + .08, y + .1, .652, mat('paper', 0xf2efe6, .9), 0, .15 * ((i + j) % 3 - 1))
+            if (i + j) % 3 == 0:
+                box(x - .1, y + .14, .64, x + .1, y + .3, .69, plastic(hues[(i + j) % 4]), .01)
+    box(-3.49, 1.5, .85, -3.45, 3.4, 1.95, pine(), .006)
+    box(-3.452, 1.55, .9, -3.444, 3.35, 1.9, mat('greenboard', 0x2f5142, .7, tex=('cloth', 0x3a5e4e, 3, 'yzx')), 0)
+    for i, (y, z, w) in enumerate(((1.8, 1.7, .5), (1.8, 1.55, .7), (1.8, 1.4, .4), (2.7, 1.5, .4))):
+        box(-3.443, y, z, -3.44, y + w, z + .02, white(), 0)
+    screen(.95, .8, .5, 'left', 1.3, power=6)
+    strip((-3.2, 1.6, 2.2), (-3.2, 3.3, 2.2), 1, 0)
+    rod((-3.5, 2.45, 2.22), (-3.2, 2.45, 2.22), .012, steel())
+    light('AREA', (-3.2, 2.45, 2.18), 18, 1, (1.7, .05), (-3.5, 2.45, 1.3))
+    table(-2.95, 3.25, .55, 1.1, .74, pine(), dull())
+    reading(-2.95, 3.6, .74, power=3, reach=.12, m=plastic(0xb4472f))
+    pile(-2.95, 3.05, .74, 3, 5, .22, .3)
+    for i in range(6):
+        c = hues[(i * 3) % 4]
+        x = -2.25 + i * .5
+        box(x, D - .4, 0, x + .485, D - .02, .92, pine(), .004)
+        for j in range(3):
+            box(x + .03, D - .412, .06 + j * .285, x + .455, D - .39, .31 + j * .285, plastic(hues[(i + j) % 4]), .012)
+    for i, h in enumerate((0x4f7480, 0xc2452d, 0xe6b83c)):
+        cyl(-2.1 + i * .14, D - .2, .92, 1.05, .045, mat(f'mug{h}', h, .4))
+    ball(-1.45, D - .2, 1.14, .14, mat('earth', 0x4f8aa3, .4, tex=('art', 0x7f9a62, 7, 'xyz')))
+    cyl(-1.45, D - .2, .92, 1.0, .09, pine(), .03)
+    books(-1.1, -.3, D - .1, .92, .25, 441)
+    plant(.45, D - .2, .92, .45, 443)
+    rod((-2.3, D - .05, 2.12), (.75, D - .05, 2.12), .005, black())
+    for x in (-1.6, .05):
+        piclight(x, 2.32, power=2.6, wide=.8)
+    art = ((0xf3d36b, 0xc2452d), (0x9ec7cf, 0x3c7a56), (0xf0e8d8, 0x3d6f86), (0xe59a78, 0x5b3a55), (0xd3e0a8, 0xc9603f), (0xf3efe4, 0xe6902f), (0x8fb6d6, 0xf3efe4))
+    for i in range(7):
+        picture(-2.08 + i * .43, 1.62 + (i % 3) * .015, .35, .48 - (i % 3) * .015, *art[i], frame=white())
+    door(1.35, mat('doorblue', 0x4f7f93, .5), .88)
+    shelves(2.1, 3.42, 0, 1.55, 3, 4, pine(), 445, .34, fill=.95)
+    tablelamp(3.15, D - .2, 1.55, power=1.1, m=plastic(0xe6b83c))
+    box(2.2, D - .3, 1.55, 2.75, D - .05, 1.72, plastic(0x3d6f86), .02)
+    picture(2.55, 1.95, .6, .42, 0xf3efe4, 0x4f8aa3, frame=white())
+    for j in range(4):
+        picture(0, 1.35 + (j % 2) * .03, .4, .52, *art[(j * 2 + 1) % 7], 'right', 1.0 + j * .55, white())
+
+
+@wide
+def ward1():  # three beds under a rail of lights, curtains between them
+    shell(mat('vinyl', 0xa9bdb8, .35, tex=('cloth', 0xa0b5b0, 12, 'xyz')), ceiling=grid())
+    for x in (-2.25, 0, 2.25):
+        panel(x, 1.5, 1.2, .3)
+    for x in (-1.12, 1.12):
+        panel(x, 2.55, .6, .6, power=5)
+    cloth = mat('curtain', 0xdcc98f, .95)
+    quilt = mat('wardquilt', 0x7fa3b5, .95, tex=('stripes', 0x92b3c3, 7, 'xyz'))
+    box(-3.4, D - .06, 1.32, 3.4, D - .005, 1.56, mat('bedhead', 0xc9ad84, .5, tex=('wood', 0xb89a6e, 2.6, 'zxy')), .01)
+    for n, x in enumerate((-2.25, 0, 2.25)):
+        wardbed(x, quilt)
+        box(x - .55, D - .1, 1.56, x + .55, D - .01, 1.62, white(), .006)
+        strip((x - .5, D - .06, 1.625), (x + .5, D - .06, 1.625), 2, 3, (x, D - .3, 9))
+        light('AREA', (x, D - .1, 1.55), 7, 2, (1.0, .03), (x, D - .5, 0))
+        rod((x + .4, D - .05, 1.45), (x + .36, D - .3, 1.52), .01, steel())
+        cyl(x + .34, D - .34, 1.44, 1.52, .05, white(), .025)
+        ball(x + .34, D - .34, 1.445, .026, mat('bulb1', 0xffffff, lamp=1, power=22))
+        light('SPOT', (x + .34, D - .34, 1.43), 40, 1, .03, (x + .1, D - .6, .7), 2.0)
+        for i in range(3):
+            box(x - .42 + i * .1, D - .068, 1.4, x - .35 + i * .1, D - .058, 1.47, white(), .003)
+        u = x + .82
+        box(u - .22, D - .5, .1, u + .22, D - .08, .82, white(), .012)
+        for z in (.14, .4, .62):
+            box(u - .2, D - .515, z, u + .2, D - .5, z + (.24 if z < .3 else .2), plastic(0x8fb0b4), .008)
+        cyl(u - .1, D - .25, .82, .94, .034, mat('glass', 0xb8cfd0, .05))
+        if n == 1:
+            plant(u + .06, D - .25, .82, .34, 461, mat('glaze', 0x5f7f86, .25))
+        else:
+            box(u, D - .32, .82, u + .16, D - .12, .86, mat('book2', 0x2f4a63, .7), .002)
+    for x in (-3.42, -1.02, 1.22, 3.42):
+        rod((x, D - .02, 2.35), (x, 1.75, 2.35), .014, steel())
+        for y in (1.75, 3.0):
+            rod((x, y, 2.35), (x, y, H), .009, steel())
+    for a, b in (((-3.42, 1.75), (-1.02, 1.75)), ((-1.02, 1.75), (1.22, 1.75)), ((1.22, 1.75), (3.42, 1.75))):
+        rod((*a, 2.35), (*b, 2.35), .014, steel())
+    drape((-1.02, 2.95), (-1.02, 4.1), .4, 2.33, cloth)
+    drape((1.22, 2.95), (1.22, 4.1), .4, 2.33, cloth)
+    drape((-3.42, 1.78), (-3.42, 2.3), .4, 2.33, cloth)
+    drape((3.42, 1.78), (3.42, 2.3), .4, 2.33, cloth)
+    rod((-1.42, 3.0, .08), (-1.42, 3.0, 1.95), .013, steel())
+    rod((-1.54, 3.0, 1.95), (-1.3, 3.0, 1.95), .01, steel())
+    for a in range(5):
+        rod((-1.42, 3.0, .1), (-1.42 + .24 * math.cos(a * 1.257), 3.0 + .24 * math.sin(a * 1.257), .04), .014, steel())
+    soft(-1.53, 3.0, 1.62, .13, .05, .26, mat('drip', 0xcfe0e2, .1))
+    box(.5, 1.55, .88, 1.05, 1.95, .915, pine(), .01)
+    box(1.0, 1.72, .1, 1.05, 1.78, .89, steel(), .005)
+    box(.55, 1.55, .06, 1.05, 1.95, .1, steel(), .01)
+    cyl(.68, 1.72, .915, 1.0, .035, mat('mug5', 0xe8dcc4, .4))
+    for x, t in ((-1.25, .25), (3.02, -.3)):
+        chair(x, 1.45, plastic(0x5f8a86), math.pi + t, dull())
+    monitor(2.78, D - .3, 1.56, .42, .3, 0, 2, 1.6, 0x24443c)
+    rod((2.78, D, 1.62), (2.78, D - .26, 1.58), .016, steel())
+    picture(0, 1.45, .8, .6, 0xb9d3cf, 0x5f8a56, 'left', 1.1, white())
+    picture(0, 1.45, .8, .6, 0xe7dcc2, 0x4f8aa3, 'right', 1.1, white())
+
+
+@room
+def hotel1():  # a hotel room: a wide headboard, a lamp on each side of it, a long desk, drawn curtains
+    shell(mat('hotelcarpet', 0x5f6660, .98, tex=('art', 0x6d746b, 5, 'xyz')))
+    head = mat('headcloth', 0x8a6a4f, .95, tex=('cloth', 0x7d5f46, 30, 'xyz'))
+    box(-1.98, D - .05, .3, 1.98, D - .01, 1.28, walnut(), .008)
+    for i in range(4):
+        soft(-.9 + i * .5, D - .07, .5, .5, .1, .72, head)
+    bed(-.15, 2.0, 1.75, white(), mat('hotelquilt', 0xf0ede5, .95), walnut(), tall=.5)
+    soft(-.15, 2.38, .565, 1.95, .55, .05, mat('runner', 0x3f5a5c, .95, tex=('stripes', 0x587476, 9, 'yxz')))
+    for i, h in enumerate((0x3f5a5c, 0xb98a45)):
+        soft(-.38 + i * .46, D - .78, .6, .42, .16, .34, mat(f'cushion{h}', h, .95), .08 - .15 * i, -.3)
+    for x in (-1.42, 1.12):
+        box(x - .23, D - .44, .36, x + .23, D - .05, .52, walnut(), .008)
+        rod((x, D - .05, 1.5), (x, D - .16, 1.5), .012, brass())
+        box(x - .05, D - .062, 1.42, x + .05, D - .0, 1.58, brass(), .004)
+        shade(x, D - .17, 1.42, .1, .22, 1, 3.4)
+    cyl(1.2, D - .22, .52, .64, .034, mat('glass', 0xb8cfd0, .05))
+    box(-1.52, D - .32, .52, -1.34, D - .16, .56, mat('book3', 0xc99a3f, .7), .002, .2)
+    strip((-1.85, D - .035, 1.3), (1.85, D - .035, 1.3), 2, 3, (0, D - .1, 9))
+    picture(-.15, 1.62, 1.3, .72, 0xe3d5bb, 0x46656a, frame=brass())
+    box(1.5, 1.05, .7, 1.97, 3.0, .75, walnut(), .008)
+    box(1.52, 1.07, 0, 1.96, 1.12, .7, walnut(), .004)
+    box(1.52, 2.35, .06, 1.96, 2.98, .7, walnut(), .008)
+    box(1.505, 2.37, .1, 1.52, 2.96, .66, mat('fridgedark', 0x3a2c22, .4), .004)
+    screen(2.35, 1.0, .58, 'right', .98, power=4)
+    chair(1.3, 1.6, mat('chairteal', 0x3f5a5c, .8), -math.pi / 2 - .35 + math.pi, walnut())
+    tablelamp(1.72, 1.3, .75, 1, 2.6, brass())
+    box(1.62, 1.7, .75, 1.84, 1.98, .765, mat('paper', 0xf2efe6, .9), 0)
+    soft(-1.4, 1.62, .2, .74, .74, .24, mat('hotelchair', 0xb98a45, .95), -.9)
+    soft(-1.66, 1.42, .3, .76, .2, .58, mat('hotelchair', 0xb98a45, .95), math.pi / 2 + .5)
+    for u, v in ((-.2, -.25), (.25, -.15), (.2, .25), (-.25, .2)):
+        cyl(-1.4 + u, 1.62 + v, 0, .22, .016, walnut(), .022)
+    for s in (-1, 1):
+        drape((s * 1.93, .12), (s * 1.93, .86), .02, 2.9, mat('hotelcurtain', 0xb59a78, .95, tex=('cloth', 0xa58a69, 20, 'xyz')))
+        rod((s * 1.93, 0, 2.92), (s * 1.93, .9, 2.92), .014, brass())
+    disc(-.1, 2.1, .26)
+
+
+@wide
+def corridor1():  # a public corridor: painted doors, wall lamps between them, a bench under a notice board, a lit case
+    shell(mat('terrazzo', 0xc4bdb0, .3, tex=('cloth', 0xb1a99c, 26, 'xyz')))
+    dado = mat('dado2', 0x6f8f8c, .5)
+    box(-W / 2, D - .014, 0, W / 2, D - .001, 1.12, dado, 0)
+    box(-W / 2, D - .03, 1.12, W / 2, D - .001, 1.17, pine(), .004)
+    for x in (-W / 2, W / 2 - .014):
+        box(x, 0, 0, x + .014, D, 1.12, dado, 0)
+        box(x if x < 0 else x - .016, 0, 1.12, x + .03, D, 1.17, pine(), 0)
+    line = mat('floorline', 0x5b6462, .3)
+    for q in ((-3.3, .3, 3.3, .42), (-3.3, D - .5, 3.3, D - .38), (-3.3, .3, -3.18, D - .38), (3.18, .3, 3.3, D - .38)):
+        box(q[0], q[1], 0, q[2], q[3], .003, line, 0)
+    for x in (-2.8, 0, 2.8):
+        door(x, pine(), .9)
+        box(x - .52, D - .035, 2.14, x + .52, D - .01, 2.62, white(), .004)
+        box(x - .45, D - .04, 2.2, x + .45, D - .03, 2.56, mat('transom', 0x9fb2b6, .1), 0)
+        box(x + .56, D - .03, 1.45, x + .74, D - .005, 1.62, steel(), .004)
+    for x in (-2.08, -.7, .7, 2.08):
+        sconce(x, 1.86, 1, 3.2)
+    for side in ('left', 'right'):
+        sconce(0, 1.86, 1, 3.2, side, 3.05)
+    box(-1.98, D - .04, 1.27, -.82, D - .012, 1.8, pine(), .006)
+    box(-1.94, D - .044, 1.31, -.86, D - .036, 1.76, mat('cork', 0xb98d5c, .95, tex=('cloth', 0xa87c4c, 30, 'xyz')), 0)
+    r = random.Random(47)
+    for i, (x, z) in enumerate(((-1.88, 1.38), (-1.68, 1.5), (-1.5, 1.35), (-1.3, 1.46), (-1.1, 1.36), (-1.48, 1.62), (-1.1, 1.6))):
+        h = (0xf2efe6, 0xe6b83c, 0xf2efe6, 0x9ec7cf, 0xf2efe6, 0xe59a78, 0xd3e0a8)[i]
+        box(x, D - .05, z, x + .15, D - .043, z + (.2 if z < 1.55 else .12), mat(f'note{h}', h, .9), 0, 0)
+    for z, y in ((.44, .32),):
+        for i in range(4):
+            box(-2.0, D - .2 - i * .1, z, -.8, D - .115 - i * .1, z + .035, pine(), .006)
+        for i in range(2):
+            box(-2.0, D - .09, z + .16 + i * .13, -.8, D - .06, z + .26 + i * .13, pine(), .006)
+    for x in (-1.85, -.95):
+        box(x - .02, D - .5, 0, x + .02, D - .46, .44, black(), 0)
+        box(x - .02, D - .1, 0, x + .02, D - .06, .82, black(), 0)
+        box(x - .02, D - .5, .4, x + .02, D - .06, .44, black(), 0)
+    box(.86, D - .42, 0, 1.94, D - .02, .78, pine(), .01)
+    box(.86, D - .42, 1.74, 1.94, D - .02, 1.8, pine(), .006)
+    box(.88, D - .06, .78, 1.92, D - .03, 1.74, mat('caseback', 0xe9e4d6, .8), 0)
+    for x in (.87, 1.92):
+        for y in (D - .41, D - .05):
+            box(x - .012, y - .012, .78, x + .012, y + .012, 1.74, pine(), 0)
+    box(.88, D - .36, 1.24, 1.92, D - .06, 1.255, mat('glass', 0xb8cfd0, .05), 0)
+    for i, (x, z, h, a) in enumerate(((1.02, .78, .3, .07), (1.28, .78, .22, .09), (1.6, .78, .34, .06), (1.8, .78, .2, .05), (1.1, 1.255, .2, .06), (1.4, 1.255, .3, .05), (1.7, 1.255, .22, .08))):
+        c = (0xb0643f, 0x4f7480, 0xd8b35c, 0x7a3b3a)[i % 4]
+        cyl(x, D - .22, z, z + h, a, mat(f'pot{c}', c, .35), a * .55)
+    strip((.92, D - .37, 1.73), (1.88, D - .37, 1.73), 2, 1.6, (1.4, D - .1, .8))
+    strip((.92, D - .3, 1.232), (1.88, D - .3, 1.232), 2, .8, (1.4, D - .1, .7))
+    for x in (-2.8, 2.8):
+        box(x - .17, D - .09, 2.68, x + .17, D - .02, 2.84, mat('exit', 0x8fc79a, .4, lamp=2, power=2.5), .006)
+        light('AREA', (x, D - .12, 2.76), 2, 2, (.34, .16), (x, 0, 1.4))
+    for x in (-1.75, 1.75):
+        box(x - .75, 1.72, .4, x + .75, 2.18, .47, mat('benchtop', 0x3f5a5c, .9), .025)
+        for u in (-.6, .6):
+            box(x + u - .02, 1.76, 0, x + u + .02, 2.14, .4, black(), .004)
+    plant(0, 1.95, 0, 1.2, 471, mat('pot', 0xded8cb, .8))
+    plant(-3.15, 2.9, 0, 1.1, 473, mat('pot', 0xded8cb, .8))
+    picture(0, 1.45, 1.1, .8, 0xd8c7a2, 0x31505f, 'left', 1.7, brass())
+    picture(0, 1.45, 1.1, .8, 0xcfd8d2, 0xa8553a, 'right', 1.9, brass())
+    for x in (-2.3, 0, 2.3):
+        disc(x, 2.0, .24)
+
+
+@wide
+def shopfloor1():  # an upper sales floor: rails of clothes, tables with folded things, lit shelves, a counter
+    shell(mat('shopfloor', 0xb79a74, .4, tex=('tiles', 0x9d815e, (1.2, .16), 'xyz')))
+    for n, (x0, x1) in enumerate(((-3.4, -1.3), (1.55, 3.4))):
+        w = (x1 - x0) / 3
+        box(x0, D - .03, .1, x1, D - .01, 2.35, pine(), 0)
+        for i in range(4):
+            box(x0 + i * w - .015, D - .4, 0, x0 + i * w + .015, D - .01, 2.35, pine(), .003)
+        for j, z in enumerate((.1, .55, 1.0, 1.45, 1.9, 2.32)):
+            box(x0, D - .4, z, x1, D - .01, z + .03, pine(), .003)
+            if j in (1, 2, 3, 4):
+                strip((x0 + .03, D - .39, z - .008), (x1 - .03, D - .39, z - .008), 2, 1.1, ((x0 + x1) / 2, D - .1, z - .4))
+            if j < 5:
+                for i in range(3):
+                    for k in range(2):
+                        if (i * 5 + j * 3 + k + n) % 7:
+                            pile(x0 + w * (i + .27 + k * .46), D - .2, z + .03, 3 + (i + j + k) % 5, 500 + n * 90 + i * 20 + j * 4 + k, w * .4, .28)
+    box(-.95, D - .035, 0, .15, D - .005, 2.25, white(), .008)
+    box(-.88, D - .042, .1, .08, D - .034, 2.17, mat('mirror', 0xa9b6b9, .05), 0)
+    rod((.3, D - .5, 2.25), (1.45, D - .5, 2.25), .014, steel())
+    box(.25, D - .55, 0, .29, D - .01, 2.3, white(), .004)
+    box(1.45, D - .55, 0, 1.49, D - .01, 2.3, white(), .004)
+    drape((.32, D - .5), (1.05, D - .5), .12, 2.24, mat('fitting', 0x8a4a3f, .95), .066)
+    clothes(-3.1, -1.5, 2.65, 61)
+    clothes(1.7, 3.1, 2.7, 62, long=.95)
+    clothes(.95, 2.1, -3.05, 63, 1.3, .7, 'y')
+    clothes(.95, 2.1, 3.08, 64, 1.3, .7, 'y')
+    for x, m, s in ((-1.55, oak(), 65), (1.45, oak(), 66)):
+        table(x, 1.55, 1.6, .85, .78, m, black(), .05)
+        table(x, 1.55, 1.5, .75, .28, m, black(), .03)
+        for i in range(4):
+            for j in range(2):
+                pile(x - .57 + i * .38, 1.37 + j * .37, .78, 2 + (i * 3 + j) % 4, s * 10 + i * 2 + j)
+        for i in range(3):
+            box(x - .6 + i * .42, 1.3, .28, x - .26 + i * .42, 1.7, .46, mat(f'shoebox{i}', (0xd7c4a0, 0x5d6b62, 0xb4573a)[i], .8), .006)
+    box(-.62, 2.35, 0, .72, 2.9, .92, mat('counter', 0xe9e4d9, .5), .01)
+    box(-.66, 2.3, .92, .76, 2.94, .97, walnut(), .008)
+    for i in range(12):
+        box(-.6 + i * .11, 2.335, .05, -.53 + i * .11, 2.352, .88, pine(), .004)
+    monitor(.45, 2.62, .97, .36, .26, math.pi, 2, 1.0)
+    pile(-.05, 2.6, .97, 3, 67)
+    for i, h in enumerate((0xd7c4a0, 0xe9e4d6, 0xb4573a)):
+        box(-.52 + i * .02, 2.5 + i * .05, .97, -.34 + i * .02, 2.6 + i * .05, 1.22 - i * .02, mat(f'bag{h}', h, .8), .003)
+    for x in (-.35, .4):
+        rod((x, 2.6, 2.02), (x, 2.6, H), .004, black())
+        cyl(x, 2.6, 1.86, 2.04, .13, brass(), .04)
+        ball(x, 2.6, 1.87, .055, mat('bulb1', 0xffffff, lamp=1, power=22))
+        light('SPOT', (x, 2.6, 1.85), 50, 1, .04, (x, 2.6, 0), 2.4)
+    for x in (-1.12, .19):
+        sconce(x, 1.75, 1, 2.6)
+    for y in (1.6, 3.0):
+        sconce(0, 1.8, 1, 2.4, 'left', y)
+        sconce(0, 1.8, 1, 2.4, 'right', y)
+    plant(-1.1, 3.5, 0, 1.0, 501, mat('pot', 0xded8cb, .8))
+    for y in (1.0, 2.55):
+        rail(-3.2, -.2, y, 0, 8, 5)
+        rail(.2, 3.2, y, 0, 8, 5)
+
+
+@wide
+def workshop1():  # a workshop: a wall of tools over the bench, a machine with a lit window, crates, tube lamps
+    shell(mat('concrete', 0x8f8d87, .7, tex=('cloth', 0x7f7d77, 2.5, 'xyz')), ceiling=mat('rawceiling', 0xc9c7c0, .95), back=mat('brick', 0xcdbfae, .85, tex=('tiles', 0xb3a695, (.28, .085), 'xzy')))
+    for y in (1.3, 2.9):
+        for x in (-2.25, 0, 2.25):
+            tube(x - .85, x + .85, y)
+    rod((-3.5, 3.65, 2.72), (3.5, 3.65, 2.72), .11, steel())
+    for x in (-2.6, -.4, 1.8):
+        rod((x, 3.65, 2.72), (x, 3.65, H), .012, steel())
+    wood = mat('benchwood', 0xb98f5f, .6, tex=('wood', 0x8f6a44, 2.2, 'zxy'))
+    iron = plastic(0x3f5f6b)
+    box(-3.4, D - .72, .84, .75, D - .04, .92, wood, .008)
+    for x in (-3.35, -2.0, -.7, .66):
+        for y in (D - .68, D - .12):
+            box(x - .035, y - .035, 0, x + .035, y + .035, .84, iron, .003)
+    for i, x in enumerate((-2.9, -.25)):
+        box(x - .3, D - .7, .12, x + .3, D - .1, .82, iron, .008)
+        for j in range(4):
+            box(x - .28, D - .715, .15 + j * .165, x + .28, D - .7, .3 + j * .165, plastic(0xb4472f), .005)
+            rod((x - .1, D - .73, .26 + j * .165), (x + .1, D - .73, .26 + j * .165), .008, steel())
+    box(-1.75, D - .6, .2, -.85, D - .15, .24, wood, .004)
+    for i, h in enumerate((0xb8925f, 0x3f6a8c)):
+        box(-1.7 + i * .43, D - .55, .24, -1.32 + i * .43, D - .2, .5, plastic(h), .01)
+    box(-3.3, D - .035, 1.15, .65, D - .01, 2.2, mat('pegs', 0xe2d9c4, .8, tex=('check', 0xd8ceb7, .05)), .004)
+    r, red, dark = random.Random(71), plastic(0xb4472f), plastic(0x33383d)
+    for i in range(11):
+        x, top = -3.12 + i * .15, 2.08
+        h = .2 + .022 * i
+        rod((x, D - .05, top), (x, D - .05, top - h), .012, steel())
+        ball(x, D - .05, top - h, .026, steel())
+        ball(x, D - .05, top, .024, steel())
+    for i in range(6):
+        x = -3.1 + i * .17
+        rod((x, D - .055, 1.62), (x, D - .055, 1.46), .02, (red, plastic(0xe6b83c))[i % 2])
+        rod((x, D - .055, 1.46), (x, D - .055, 1.27), .007, steel())
+    for i in range(3):
+        x = -1.85 + i * .24
+        rod((x, D - .055, 1.64), (x, D - .055, 1.3), .015, pine())
+        box(x - .075, D - .085, 1.6, x + .075, D - .035, 1.67, dark, .006)
+    for i in range(2):
+        z = 1.98 - i * .3
+        box(-1.3, D - .05, z - .12, -.72 + i * .08, D - .04, z, steel(), 0)
+        box(-1.46, D - .07, z - .14, -1.28, D - .035, z + .03, wood, .015)
+    for i in range(4):
+        x, a = -.42 + i * .26, .05 + .012 * i
+        bpy.ops.mesh.primitive_torus_add(major_radius=a + .03, minor_radius=.013, location=(x, D - .06, 1.93), rotation=(math.pi / 2, 0, 0))
+        give(bpy.context.object, (dark, plastic(0xc4683a))[i % 2], True)
+    box(-1.12, D - .19, 1.36, .6, D - .035, 1.39, wood, .004)
+    for i in range(10):
+        c = (0xd8cdb6, 0xb4472f, 0x5f7f86, 0xe6b83c, 0x7d8790)[i % 5]
+        cyl(-1.02 + i * .17, D - .12, 1.39, 1.5 + (i * 7 % 4) * .025, .05, plastic(c))
+    strip((-1.1, D - .17, 1.35), (.58, D - .17, 1.35), 2, 2.4)
+    reading(-2.35, D - .3, .92, power=6, reach=.32, m=red)
+    reading(.42, D - .3, .92, power=6, reach=-.3, m=red)
+    box(-1.75, D - .5, .92, -1.2, D - .28, .97, wood, .004, .12)
+    rack(.98, 3.42, 2.2, 5, 73)
+    box(-2.55, 1.35, .82, -.15, 2.2, .9, wood, .01)
+    for x in (-2.45, -.25):
+        for y in (1.43, 2.12):
+            box(x - .045, y - .045, 0, x + .045, y + .045, .82, wood, .005)
+    box(-2.5, 1.42, .2, -.2, 2.13, .23, wood, .004)
+    for i, (x, h, w) in enumerate(((-2.3, 0xb8925f, .45), (-1.75, 0x3f6a8c, .4), (-1.2, 0x7d8790, .5), (-.65, 0xc4683a, .36))):
+        box(x, 1.5, .23, x + w, 2.0, .47 + (i % 2) * .08, plastic(h), .012)
+    box(-.52, 1.28, .9, -.3, 1.56, .97, iron, .01)
+    for y in (1.26, 1.36):
+        box(-.55, y - .02, .95, -.27, y + .025, 1.07, iron, .008)
+    rod((-.41, 1.12, 1.0), (-.41, 1.36, 1.0), .016, steel())
+    rod((-.51, 1.12, 1.0), (-.31, 1.12, 1.0), .01, steel())
+    for i in range(4):
+        box(-2.0 + i * .02, 1.6 + i * .09, .9, -1.1 + i * .02, 1.675 + i * .09, .94, pine(), .003, .04)
+    box(-2.4, 1.55, .9, -2.12, 1.75, 1.0, red, .015)
+    rod((-2.4, 1.65, 1.06), (-2.12, 1.65, 1.06), .012, dark)
+    for x in (-2.38, -2.14):
+        rod((x, 1.65, .99), (x, 1.65, 1.06), .008, dark)
+    body = plastic(0xd5d8d3)
+    box(1.35, 1.5, .1, 2.95, 2.55, 1.85, body, .03)
+    box(1.4, 1.55, 0, 2.9, 2.5, .1, dark, 0)
+    box(1.33, 1.485, .1, 2.97, 1.52, .5, iron, .01)
+    box(1.48, 1.488, .78, 2.38, 1.51, 1.58, dark, .02)
+    box(1.53, 1.482, .83, 2.33, 1.49, 1.53, mat('machinewindow', 0x9fb8b4, .2, lamp=2, power=2.6, tex=('cloth', 0x4f6a66, 3, 'xzy')), 0)
+    light('AREA', (1.93, 1.45, 1.18), 12, 2, (.8, .7), (1.93, 0, .3))
+    rod((2.42, 1.46, 1.0), (2.42, 1.46, 1.36), .014, steel())
+    box(2.52, 1.46, 1.0, 2.86, 1.5, 1.5, dark, .01)
+    box(2.55, 1.452, 1.24, 2.83, 1.46, 1.46, mat('panelscreen', 0xb4c2cf, .3, lamp=2, power=5, tex=('cloth', 0x31465f, 8, 'xzy')), 0)
+    for i in range(6):
+        ball(2.58 + (i % 3) * .11, 1.455, 1.15 - (i // 3) * .08, .02, (red, plastic(0xe6b83c), plastic(0x5b7a58))[i % 3])
+    cyl(2.75, 2.35, 1.85, 2.05, .04, steel())
+    for i, h in enumerate((0x5b7a58, 0xe6b83c, 0xb4472f)):
+        cyl(2.75, 2.35, 2.0 + i * .06, 2.055 + i * .06, .045, plastic(h))
+    for x in (.45, .75):
+        cyl(x, 1.9 + (x - .45), 0, .62, .19, plastic(0x3f6a8c if x < .5 else 0xc4683a))
+        cyl(x, 1.9 + (x - .45), .62, .64, .2, steel())
+    box(3.24, 1.35, 1.3, 3.49, 1.95, 1.95, red, .015)
+    box(3.225, 1.38, 1.33, 3.245, 1.92, 1.92, red, .006)
+    rod((3.21, 1.45, 1.55), (3.21, 1.45, 1.7), .01, steel())
+    picture(0, 1.35, .8, .6, 0xe2d9c4, 0x3f5f6b, 'left', 1.6, steel())
+    for side in ('left', 'right'):
+        sconce(0, 1.95, 1, 1.1, side, 2.9)
+
+
 # ---- baking
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -832,6 +1638,7 @@ def stage():
     s.world = w
     w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[1].default_value = 0
+    s.render.pixel_aspect_x = W / H * PY / PX
     s.view_settings.view_transform = 'Raw'
     s.render.image_settings.file_format, s.render.image_settings.color_depth = 'OPEN_EXR', '32'
     s.cycles.max_bounces, s.cycles.diffuse_bounces, s.cycles.sample_clamp_indirect = 8, 6, 8
@@ -845,7 +1652,7 @@ def shoot(s, what, scale, samples, soften=1.5, clean=False):
         q.energy = power if lamp == what else 0
     s.render.resolution_x, s.render.resolution_y, s.render.resolution_percentage = PX * scale, PY * scale, 100
     s.cycles.samples, s.cycles.use_denoising, s.cycles.pixel_filter_type, s.cycles.filter_width = samples, clean, 'BLACKMAN_HARRIS', soften
-    s.render.filepath = f = os.path.join(OUT, 'tmp.exr')
+    s.render.filepath = f = TMP
     bpy.ops.render.render(write_still=True)
     im = bpy.data.images.load(f, check_existing=False)
     im.colorspace_settings.name = 'Non-Color'
@@ -868,7 +1675,7 @@ def save(name, a):
 
 
 os.makedirs(OUT, exist_ok=True)
-for name, make in ROOMS.items():
+for name, (make, W) in ROOMS.items():
     if wanted and name not in wanted:
         continue
     clear()
@@ -885,4 +1692,4 @@ for name, make in ROOMS.items():
     save(name + '-lamps', np.stack(lamps, 2))
     save(name + '-depth', depth)
     print('baked', name)
-os.path.exists(os.path.join(OUT, 'tmp.exr')) and os.remove(os.path.join(OUT, 'tmp.exr'))
+os.path.exists(TMP) and os.remove(TMP)

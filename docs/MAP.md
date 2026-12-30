@@ -45,3 +45,11 @@ What `streets.json` has beyond the numbers the game always read, one entry for e
 ![Carrer de Francisco Giner in Gràcia, before and after using the asphalt tag](living-street.webp)
 
 **Logos.** `public/data/logos/<id>.webp`, 96 px, 177 companies: the icon each shows on its own site. `python3 -I tools/logos_fetch.py public/data/companies.json raw/` fetches them, `node tools/logos.mjs raw/ public/data/logos sheet.jpg` draws them small and makes a sheet to look at (throw out wrong, blank and 16 px ones by hand); `logo` in `companies.json` names the file. A company without one keeps the plain sign.
+
+**What the buildings are for.** `tools/uses.py` asks the Cadastre and OpenStreetMap and writes `public/data/uses.json` (20 KB): the numbers of the 8,500 buildings that are offices, schools, hospitals, hotels, shops, workshops or public; all others are homes. The parts of a building vote by their size. The key is the number that `build_map.py` gives each building, so run it again after every new map:
+
+    uv run --no-project --with numpy --with shapely python -I tools/uses.py work/osm.pkl work/cadastre.pkl public/data
+    node tools/uses-check.mjs        # nine places everybody knows
+
+`src/uses.js` reads it before the first house is built; `src/buildings.js` gives every plot its `purpose` and `epoch`, and the walls their share of both.
+
