@@ -11,6 +11,7 @@ const BY_HAND = {
   ajuntament_bcn: [41.382755, 2.176828, 139, 8], basilica_merce: [41.379197, 2.179448, 24, 22], bunkers_carmel: [41.419332, 2.162105, -66, 1],
   casa_amatller: [41.391661, 2.16527, -125, 20], casa_batllo: [41.391783, 2.1651, -146, 15], cascada_ciutadella: [41.389295, 2.1866, 0, 8],
   castell_montjuic: [41.364571, 2.166717, -155, 8], correus: [41.381658, 2.181878, -83, 20], estadi_olimpic: [41.364301, 2.157634, -73, 5],
+  ferrer_cajigal: [41.3922948, 2.1448039, -10, 9], francesc_macia_10: [41.3923848, 2.1448876, 65, 20],
   fundacio_miro: [41.367893, 2.159912, -4, 3], hospital_santa_creu: [41.381139, 2.171018, -102, 6], hotel_w: [41.369844, 2.189551, 156, 11],
   imax_port_vell: [41.378089, 2.183707, 144, 9], mercat_born: [41.385431, 2.183322, 42, 15],
   palau_musica: [41.387122, 2.1753, 0, 17], palau_nacional: [41.370391, 2.152264, 155, 14], palau_sant_jordi: [41.364703, 2.153425, -156, 0],
@@ -18,7 +19,7 @@ const BY_HAND = {
   pont_bac_de_roda: [41.415334, 2.19197, 24, 1], pont_vallcarca: [41.412106, 2.14416, -90, 11],
   prefectura_laietana: [41.386534, 2.175445, -111, 19],
   santa_maria_del_mar: [41.38338, 2.181706, 28, 34], santa_maria_del_pi: [41.38238, 2.173566, 127, 29], tibidabo_temple: [41.421418, 2.11921, -29, 22],
-  torre_jaume_i: [41.37208, 2.179403, 90, 34],
+  torre_barcelona: [41.3932132, 2.1443257, 120, 14], torre_jaume_i: [41.37208, 2.179403, 90, 34],
 };
 /** Too hidden or too small for a picture that anybody would know, or not to be reached on foot. */
 const WITHOUT = new Set(['laberint_horta', 'miraestels', 'placa_fotovoltaica', 'port_vell_pavellons', 'santa_anna', 'temple_august']);
